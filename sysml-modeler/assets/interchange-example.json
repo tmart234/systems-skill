@@ -1,0 +1,174 @@
+{
+  "system": {
+    "id": "urn:model:acme:telemetry-gateway",
+    "name": "Telemetry Gateway",
+    "description": "Edge gateway relaying field-sensor telemetry to the operations cloud over a cellular carrier. Worked Q1 example; structural facts only — no threats/risks/controls."
+  },
+  "scope": {
+    "level": "L2",
+    "phase": "PH-operational",
+    "configuration": "CFG-fielded-v3"
+  },
+  "phases": [
+    {
+      "id": "PH-operational",
+      "name": "Nominal operation",
+      "asset_ids": ["AS1", "AS2", "AS3", "AS4"],
+      "flow_ids": ["F1", "F2", "F3"]
+    },
+    {
+      "id": "PH-maintenance",
+      "name": "Field maintenance",
+      "asset_ids": ["AS1", "AS3", "AS5"],
+      "flow_ids": ["F4"]
+    }
+  ],
+  "assets": [
+    {
+      "id": "AS1",
+      "kind": "process",
+      "name": "Telemetry Relay Service",
+      "level": "L2",
+      "domain": "application",
+      "element_uri": "urn:model:acme:telemetry-gateway/part/relay-service",
+      "categorization": {
+        "confidentiality": "moderate",
+        "integrity": "high",
+        "availability": "high",
+        "authenticity": "high",
+        "non_repudiation": "moderate"
+      },
+      "supply_chain": {
+        "artifact": "relay-firmware",
+        "supplier": "Acme Embedded",
+        "cpe": "cpe:2.3:a:acme:relay_fw:3.2.1:*:*:*:*:*:*:*",
+        "version": "3.2.1",
+        "provenance": "signed, internal build"
+      }
+    },
+    {
+      "id": "AS2",
+      "kind": "datastore",
+      "name": "Local Telemetry Buffer",
+      "level": "L2",
+      "domain": "application",
+      "element_uri": "urn:model:acme:telemetry-gateway/part/buffer",
+      "categorization": {
+        "confidentiality": "moderate",
+        "integrity": "high",
+        "availability": "moderate",
+        "authenticity": "moderate",
+        "non_repudiation": "low"
+      }
+    },
+    {
+      "id": "AS3",
+      "kind": "process",
+      "name": "Cellular Modem Stack",
+      "level": "L2",
+      "domain": "carrier",
+      "element_uri": "urn:model:acme:telemetry-gateway/part/modem",
+      "physical": ["electrical", "em"],
+      "categorization": {
+        "confidentiality": "low",
+        "integrity": "high",
+        "availability": "high",
+        "authenticity": "high",
+        "non_repudiation": "low"
+      },
+      "supply_chain": {
+        "artifact": "modem-module",
+        "supplier": "Nimbus Radio",
+        "cpe": "cpe:2.3:h:nimbus:nr_modem:*:*:*:*:*:*:*:*",
+        "version": "unknown",
+        "provenance": "COTS module"
+      }
+    },
+    {
+      "id": "AS4",
+      "kind": "external_entity",
+      "name": "Operations Cloud",
+      "level": "L1",
+      "domain": "application",
+      "element_uri": "urn:model:acme:telemetry-gateway/actor/ops-cloud"
+    },
+    {
+      "id": "AS5",
+      "kind": "external_entity",
+      "name": "Field Maintenance Laptop",
+      "level": "L1",
+      "domain": "maintenance",
+      "element_uri": "urn:model:acme:telemetry-gateway/actor/maint-laptop"
+    }
+  ],
+  "flows": [
+    {
+      "id": "F1",
+      "source": "AS1",
+      "target": "AS2",
+      "item": "telemetry record",
+      "direction": "unidirectional",
+      "domain": "application",
+      "phase": "PH-operational"
+    },
+    {
+      "id": "F2",
+      "source": "AS2",
+      "target": "AS3",
+      "item": "telemetry batch",
+      "direction": "unidirectional",
+      "domain": "application",
+      "phase": "PH-operational"
+    },
+    {
+      "id": "F3",
+      "source": "AS3",
+      "target": "AS4",
+      "item": "telemetry batch",
+      "direction": "bidirectional",
+      "domain": "application",
+      "crosses_boundary": "TB-carrier-edge",
+      "phase": "PH-operational",
+      "channel": {
+        "carrier": "cellular LTE",
+        "layers": [
+          { "layer": "physical", "protocol": "LTE-Uu" },
+          { "layer": "network", "protocol": "IP" },
+          { "layer": "transport", "protocol": "TLS 1.3" },
+          { "layer": "application", "protocol": "MQTT" }
+        ]
+      }
+    },
+    {
+      "id": "F4",
+      "source": "AS5",
+      "target": "AS1",
+      "item": "maintenance command",
+      "direction": "bidirectional",
+      "domain": "maintenance",
+      "crosses_boundary": "TB-device-enclosure",
+      "phase": "PH-maintenance",
+      "channel": {
+        "carrier": "local USB",
+        "layers": [
+          { "layer": "physical", "protocol": "USB 2.0" },
+          { "layer": "application", "protocol": "vendor diag protocol" }
+        ]
+      }
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB-device-enclosure",
+      "name": "Gateway device enclosure",
+      "kind": "node",
+      "contains": ["AS1", "AS2", "AS3"]
+    },
+    {
+      "id": "TB-carrier-edge",
+      "name": "Carrier network edge",
+      "kind": "zone",
+      "contains": ["AS3"]
+    }
+  ]
+}
