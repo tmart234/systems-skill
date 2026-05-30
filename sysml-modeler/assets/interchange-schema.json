@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tmart234/systems-skill/sysml-modeler/interchange-schema.json",
+  "title": "TM-BOM system block (Q1 / system BOM)",
+  "description": "The contract surface emitted by sysml-modeler and consumed by threat-modeler. Holds the SPECTRA-style Core Assertions (the structured INPUT to analysis). threat-modeler adds threats[]/controls[]/risks[] (the OUTPUT) and does NOT re-derive the fields here. See references/handoff.md.",
+  "type": "object",
+  "required": ["system", "scope", "assets", "flows", "trust_boundaries"],
+  "additionalProperties": false,
+  "properties": {
+    "system": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "stable element URI (owned by sysml-modeler)" },
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "description": "Analysis frame set by sysml-modeler at emit time.",
+      "required": ["level"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "type": "string", "enum": ["L1", "L2", "L3"] },
+        "phase": { "type": "string", "description": "operational mode/variant ID; pairs with phases[] sub-DFDs" },
+        "configuration": { "type": "string", "description": "configuration snapshot ID" }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "description": "Mission-phase fan-out: one model, phase-specific sub-DFDs cross-referenced by id (NOT N separate Q1s).",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "asset_ids": { "type": "array", "items": { "type": "string" } },
+          "flow_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "AS# (canonical owner: threat-modeler; adopt verbatim)" },
+          "kind": { "type": "string", "enum": ["process", "datastore", "external_entity"], "description": "SPECTRA node/datastore/external" },
+          "name": { "type": "string" },
+          "level": { "type": "string", "enum": ["L1", "L2", "L3"] },
+          "domain": { "type": "string", "enum": ["application", "security", "maintenance", "carrier"] },
+          "element_uri": { "type": "string", "description": "back-reference to the source model element (owned by sysml-modeler)" },
+          "categorization": {
+            "type": "object",
+            "description": "Owner-stated FIPS-199 five-axis. Categorization, NOT risk.",
+            "additionalProperties": false,
+            "properties": {
+              "confidentiality": { "$ref": "#/$defs/impactLevel" },
+              "integrity": { "$ref": "#/$defs/impactLevel" },
+              "availability": { "$ref": "#/$defs/impactLevel" },
+              "authenticity": { "$ref": "#/$defs/impactLevel" },
+              "non_repudiation": { "$ref": "#/$defs/impactLevel" }
+            }
+          },
+          "physical": {
+            "type": "array",
+            "description": "Physical characteristic tags; threat-modeler enumerates physical attacks from these.",
+            "items": { "type": "string", "enum": ["electrical", "em", "acoustic", "optical"] }
+          },
+          "supply_chain": {
+            "type": "object",
+            "description": "Cataloged facts only. CPE->CVE chaining is threat-modeler's.",
+            "additionalProperties": false,
+            "properties": {
+              "artifact": { "type": "string" },
+              "supplier": { "type": "string" },
+              "cpe": { "type": "string", "description": "cpe:2.3:... or null if unknown" },
+              "version": { "type": "string", "description": "exact version, or \"unknown\" (never guessed)" },
+              "provenance": { "type": "string" }
+            }
+          },
+          "threat_refs": {
+            "type": "array",
+            "description": "Return-loop back-references (T#) recording why a requirement exists. Populated on ingest from threat-modeler.",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "target", "item"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "source": { "type": "string", "description": "asset id" },
+          "target": { "type": "string", "description": "asset id" },
+          "item": { "type": "string", "description": "the data/energy/material that flows" },
+          "direction": { "type": "string", "enum": ["unidirectional", "bidirectional"] },
+          "domain": { "type": "string", "enum": ["application", "security", "maintenance", "carrier"] },
+          "crosses_boundary": { "type": "string", "description": "trust_boundary id this flow crosses, if any" },
+          "phase": { "type": "string", "description": "phase id this flow belongs to (mission-phase fan-out)" },
+          "channel": {
+            "type": "object",
+            "description": "Carrier protocol stack per channel; threat-modeler enumerates per-layer attacks.",
+            "additionalProperties": false,
+            "properties": {
+              "carrier": { "type": "string" },
+              "layers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["layer", "protocol"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "layer": { "type": "string", "enum": ["physical", "link", "network", "transport", "application"] },
+                    "protocol": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trust_boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string", "enum": ["node", "configuration_item", "zone"], "description": "PA node / config item / deployment zone" },
+          "contains": { "type": "array", "items": { "type": "string" }, "description": "asset ids inside this boundary" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "impactLevel": { "type": "string", "enum": ["low", "moderate", "high"] }
+  }
+}
