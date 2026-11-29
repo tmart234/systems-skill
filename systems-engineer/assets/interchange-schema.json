@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/tmart234/systems-skill/sysml-modeler/interchange-schema.json",
-  "title": "TM-BOM system block (Q1 / system BOM)",
-  "description": "The contract surface emitted by sysml-modeler and consumed by threat-modeler. Holds the SPECTRA-style Core Assertions (the structured INPUT to analysis). threat-modeler adds threats[]/controls[]/risks[] (the OUTPUT) and does NOT re-derive the fields here. See references/handoff.md.",
+  "$id": "https://github.com/tmart234/systems-skill/systems-engineer/assets/interchange-schema.json",
+  "title": "Legacy Q1 / TM-BOM system block (compatibility adapter)",
+  "description": "Legacy Q1 compatibility contract emitted by systems-engineer (formerly sysml-modeler) for threat-modeler workflows not yet consuming CycloneDX 2.0 ABOM/BOB. Holds SPECTRA-style Core Assertions (the structured INPUT to analysis). Primary output is now CycloneDX 2.0 (see references/cyclonedx-2.0-abom-bob.md and references/handoff.md).",
   "type": "object",
   "required": ["system", "scope", "assets", "flows", "trust_boundaries"],
   "additionalProperties": false,

@@ -1,43 +1,50 @@
 # systems-skill
 
-MBSE and systems engineering skill.
+Unified **Systems Engineering, MBSE, and Systems Security Engineering (SSE)** skill.
 
-This repo holds the **`sysml-modeler`** skill — the systems-engineering (SEP)
-half of a deliberate split with the external **threat-modeler** skill (the
-SecEP), following Hintze's three-V framing. The one rule that makes the split
-work:
+This repository holds the **`systems-engineer`** skill — consolidating **Model-Based Systems Engineering (MBSE)** (formerly split between `MBSE-skill` and `sysml-modeler`), **NIST SP 800-160 Volumes 1 & 2** trustworthy secure & cyber-resilient engineering, **SysML v2 / SysML-Sec / RAAML** security-ready modeling, and **CycloneDX 2.0** system-oriented BOM derivation (**ABOM** `blueprints` + **BOB** `behaviors` + `inventories` + `definitions` + `perspectives`).
 
-> **`sysml-modeler` describes and tags. `threat-modeler` reasons and attacks.**
+It remains the **SEP** (Systems Engineering Process) half of a deliberate split with the external **`threat-modeler`** skill (the **SecEP**), following Hintze's three-V framing:
 
-`sysml-modeler` owns the system model in **SysML v2** — architecture,
-decomposition, requirements traceability, the RAAML security-viewpoint scaffold,
-and deriving a DFD / Q1 ("system BOM") from an IBD/LAB. It produces the
-normalized system description and **stops** at the moment work would enumerate a
-threat, score a risk, or pick a mitigation — at which point it hands off to
-`threat-modeler`. The two skills are independent folders coupled only through a
-serialized handoff artifact (the TM-BOM `system` block), not shared prose.
+> **`systems-engineer` models, engineers trustworthy/resilient design, and derives system BOMs (ABOM/BOB). `threat-modeler` enumerates threats, builds attack paths, and scores risk.**
+
+## What `systems-engineer` does
+
+1. **MBSE Method Pillar & Governance** — Grounded in Jon Holt's Method Pillar (`METHOD = PROCESS SET + FRAMEWORK`, where `Framework = Ontology + Viewpoints`, compliant with ISO/IEC/IEEE 15288 & ISO/IEC/IEEE 42010) and the Three Pillars of MBSE (Method, Language, Tool).
+2. **NIST SP 800-160 Vol. 1 Rev. 1 & Vol. 2 Rev. 1** — Embeds Secure-by-Design across ISO/IEC/IEEE 15288's 30 life cycle processes (highlighting the 14 Technical Processes), Problem/Solution/Trustworthiness closed-loop contexts, asset-loss protection needs, all **30 Principles for Trustworthy Secure Design**, **Assurance Cases**, **RMF → SDLC subsumption**, and **Cyber Resiliency Engineering** (4 Goals, 8 Objectives, 5 Strategic & 14 Structural Design Principles, 14 Techniques & Implementation Approaches).
+3. **SysML v2 & SysML-Sec for Security** — Authors canonical **SysML v2.0 / KerML 1.0** models with native **SysML-Sec** constructs (security requirements, HW/SW partitioning & design space exploration, security mechanisms, multi-pattern security channels, ProVerif/TTool verification hooks), **RAAML 1.0 / 1.1-beta** security viewpoint scaffolding, and **GSN-style Assurance Case** traceability.
+4. **CycloneDX 2.0 ABOM & BOB Derivation** — Takes system architecture, design documents, SysML v2, or Capella/Arcadia models and derives normative **CycloneDX 2.0 (ECMA-424)** JSON artifacts: **ABOM** (`blueprints`: zones, boundaries, crossing requirements, assets, dataStores, dataSets, flows, relationships, actors, assumptions), **BOB** (`behaviors`: declared/observed instances + activity/state-machine graphs using the official behavior taxonomy), `inventories`, `definitions` (`businessObjectives`, `useCases`, `requirements`, `dataObjects`, `parties`), `profiles` (`dataProfiles`), engineered `controls`, and ISO 42010–aligned `perspectives`.
+5. **Closed-Loop Handoff to `threat-modeler`** — Emits CycloneDX 2.0 ABOM/BOB (primary) or legacy Q1 `interchange-schema.json` (compatibility adapter) to `threat-modeler`, and ingests returned `SR-###` requirements, verification clauses (`VC-###`), and `T#` threat references back into SysML v2 / SysML-Sec, Polarion, and the V&V matrix.
 
 ## Layout
 
-```
-sysml-modeler/
-  SKILL.md                       scope, the describe/tag rule, ownership split, triggering tiebreak
+```text
+systems-engineer/
+  SKILL.md                                 Unified entry point, scope, SEP/SecEP split, workflows, triggering tiebreak
   references/
-    sysml-v2.md                  SysML v2.0 + KerML 1.0 textual notation, BDD/IBD intent, Arcadia alignment
-    lifecycle.md                 multi-V (SEP/SafEP/SecEP), ISO 15288 phases, ISO 42010 viewpoints
-    decomposition.md             L1/L2/L3, replaceable-unit/LRU heuristics, cross-level refine
-    requirements-traceability.md satisfy/derive/refine/verify, Polarion, the verification seam
-    domains-and-pathways.md      four domains, carrier interfaces, DFD extraction
-    security-viewpoint.md        RAAML 1.1-beta scaffold, structural-half population, the hard stop
-    supply-chain.md              BOM/SBOM/CPE artifact + supplier catalog
-    tooling.md                   SysML v2 API, XMI, Cameo, Capella, Polarion ingest/export
-    handoff.md                   the interchange contract, both directions, shared ID conventions
+    mbse-method-pillar.md                  Jon Holt Method Pillar (Compliance + Approach), Ontology/Viewpoints, Three Pillars
+    nist-800-160-vol1.md                   Vol. 1 Rev. 1: ISO 15288, Problem/Solution/Trustworthiness, 30 Design Principles, Assurance Case, RMF→SDLC
+    nist-800-160-vol2.md                   Vol. 2 Rev. 1: CREF (Why/What/How), 4 Goals, 8 Objectives, 5 Strategic & 14 Structural Principles, 14 Techniques
+    sysml-v2.md                            SysML v2.0 + KerML 1.0 textual notation, package tree, BDD/IBD intent, Arcadia/Capella alignment
+    sysml-sec-and-security-viewpoint.md    SysML-Sec in SysML v2 (analysis, HW/SW partitioning, mechanisms, channels, formal verification) + RAAML 1.0/1.1-beta
+    lifecycle.md                           Multi-V (SEP/SafEP/SecEP), ISO 15288 14 Technical + 30 processes, RMF subsumption, ISO 42010 viewpoints
+    decomposition.md                       L1/L2/L3, LRU/replaceable-unit heuristics, cross-level refine/allocate, compositional trustworthiness
+    requirements-traceability.md           Stakeholder (6 inputs) → System requirements (REQ/SR/CR/FN), Verification vs Validation, Polarion, V&V seam
+    domains-and-pathways.md                Four domains, Domain Separation, carrier protocol stacks, physical tags, deterministic DFD extraction
+    cyclonedx-2.0-abom-bob.md              Normative CycloneDX 2.0 derivation guide: ABOM (blueprints), BOB (behaviors), inventories, definitions, perspectives
+    supply-chain.md                        BOM/SBOM/HBOM/CBOM/ML-BOM cataloging in CycloneDX 2.0 inventories, identifiers (CPE/PURL/MPN), provenance
+    tooling.md                             SysML v2 textual + API, XMI, Cameo, Capella (.aird), Polarion, SysML-Sec/TTool/ProVerif, CycloneDX 2.0 / TEA
+    handoff.md                             Dual-track contract: CycloneDX 2.0 ABOM/BOB (primary) + legacy Q1 adapter, return loop, shared IDs
   assets/
-    raaml-profile-stub.sysml     empty security viewpoint scaffold
-    interchange-schema.json      JSON Schema for the Q1 / TM-BOM system block
-    interchange-example.json     worked Q1 example
-    threat-modeler-pointer.md    drop-in snippet for the threat-modeler side of the contract
+    sysml-sec-v2-library.sysml             Reusable SysML v2 library (SysML-Sec + RAAML + NIST 800-160 Vol 1/2 + Assurance Case primitives)
+    raaml-profile-stub.sysml               Isolated RAAML 1.0 / 1.1-beta security viewpoint scaffold
+    worked-telemetry-gateway.sysml         Worked SysML v2 + SysML-Sec model (Telemetry Gateway)
+    cyclonedx-2.0-abom-bob-example.json    Schema-validated CycloneDX 2.0 ABOM + BOB derived from the Telemetry Gateway model
+    interchange-schema.json                Legacy Q1 JSON Schema (compatibility adapter for threat-modeler)
+    interchange-example.json               Legacy Q1 worked example (Telemetry Gateway)
+    threat-modeler-pointer.md              Drop-in snippet for the threat-modeler side of the contract
 ```
 
-The two pieces that actually couple the skills are `references/handoff.md` and
-`assets/threat-modeler-pointer.md`; everything else is independent.
+## Migration note
+
+`systems-engineer` supersedes and consolidates the former `sysml-modeler` skill folder and the `tmart234/MBSE-skill` repository. Existing `threat-modeler` integrations using `assets/interchange-schema.json` remain supported via the compatibility mapping in `references/handoff.md` and `assets/threat-modeler-pointer.md`.
