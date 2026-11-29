@@ -1,0 +1,1683 @@
+{
+  "$schema": "https://cyclonedx.org/schema/2.0/cyclonedx-2.0.schema.json",
+  "$comment": "Worked CycloneDX 2.0 ABOM + BOB example derived deterministically from assets/worked-telemetry-gateway.sysml by systems-engineer. Validated against the normative CycloneDX 2.0 JSON Schema (ECMA-424). Contains architectural, behavioral, inventory, requirement, and engineered-control facts ONLY — threats, risks, and vulnerabilities are intentionally omitted for threat-modeler to append.",
+  "specFormat": "CycloneDX",
+  "specVersion": "2.0",
+  "serialNumber": "urn:uuid:7b4e9c12-4c28-4d6e-9a81-1e5f8a2b3c4d",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-29T18:00:00Z",
+    "lifecycles": [
+      {
+        "phase": "design"
+      }
+    ],
+    "authors": [
+      {
+        "name": "Acme Systems Engineering Team",
+        "email": "se-team@acme.example"
+      }
+    ],
+    "properties": [
+      {
+        "name": "se:sourceModelUri",
+        "value": "urn:model:acme:telemetry-gateway"
+      },
+      {
+        "name": "se:configuration",
+        "value": "CFG-fielded-v3"
+      },
+      {
+        "name": "se:decompositionLevel",
+        "value": "L2"
+      }
+    ]
+  },
+  "inventories": [
+    {
+      "refId": "inv-telemetry-gateway",
+      "subject": {
+        "refId": "comp-telemetry-gateway",
+        "type": "device",
+        "name": "Telemetry Gateway",
+        "version": "3.2.1",
+        "description": "Edge gateway relaying field-sensor telemetry to the operations cloud over a cellular carrier with hardware root of trust and degraded store-and-forward resiliency.",
+        "parties": [
+          {
+            "ref": "party-acme-embedded"
+          }
+        ],
+        "properties": [
+          {
+            "name": "se:elementUri",
+            "value": "urn:model:acme:telemetry-gateway"
+          }
+        ]
+      },
+      "components": [
+        {
+          "refId": "comp-relay-firmware",
+          "type": "firmware",
+          "name": "relay-firmware",
+          "version": "3.2.1",
+          "description": "Telemetry Relay Service firmware running on Main MCU.",
+          "parties": [
+            {
+              "ref": "party-acme-embedded"
+            }
+          ],
+          "identifiers": [
+            {
+              "party": "party-acme-embedded",
+              "identities": [
+                {
+                  "scheme": "cpe",
+                  "value": "cpe:2.3:a:acme:relay_fw:3.2.1:*:*:*:*:*:*:*"
+                },
+                {
+                  "scheme": "purl",
+                  "value": "pkg:generic/acme/relay-firmware@3.2.1"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:provenance",
+              "value": "signed, internal build"
+            },
+            {
+              "name": "se:elementUri",
+              "value": "urn:model:acme:telemetry-gateway/part/relay-service"
+            }
+          ]
+        },
+        {
+          "refId": "comp-modem-module",
+          "type": "device",
+          "name": "modem-module",
+          "description": "COTS cellular LTE modem module (exact firmware version unknown at design time).",
+          "parties": [
+            {
+              "ref": "party-nimbus-radio"
+            }
+          ],
+          "identifiers": [
+            {
+              "party": "party-acme-embedded",
+              "identities": [
+                {
+                  "scheme": "cpe",
+                  "value": "cpe:2.3:h:nimbus:nr_modem:*:*:*:*:*:*:*:*"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:versionStatus",
+              "value": "unknown"
+            },
+            {
+              "name": "se:provenance",
+              "value": "COTS module"
+            },
+            {
+              "name": "se:elementUri",
+              "value": "urn:model:acme:telemetry-gateway/part/modem"
+            }
+          ]
+        },
+        {
+          "refId": "comp-hsm-rot",
+          "type": "device",
+          "name": "secure-element-hsm",
+          "version": "2.0.0",
+          "description": "Discrete FIPS 140-3 Level 3 hardware root of trust storing device mTLS private keys and firmware verification anchors.",
+          "parties": [
+            {
+              "ref": "party-acme-silicon"
+            }
+          ],
+          "identifiers": [
+            {
+              "party": "party-acme-silicon",
+              "identities": [
+                {
+                  "scheme": "part-number",
+                  "value": "ACME-SE-400"
+                }
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:provenance",
+              "value": "FIPS 140-3 Level 3 certified discrete secure element"
+            },
+            {
+              "name": "se:elementUri",
+              "value": "urn:model:acme:telemetry-gateway/part/hsm-rot"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "comp-telemetry-gateway",
+      "dependsOn": [
+        "comp-relay-firmware",
+        "comp-modem-module",
+        "comp-hsm-rot"
+      ]
+    },
+    {
+      "ref": "comp-relay-firmware",
+      "dependsOn": [
+        "comp-hsm-rot",
+        "comp-modem-module"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "refId": "CTRL-MTLS-CARRIER",
+      "name": "Carrier Edge mTLS & Protocol Enforcement",
+      "description": "Enforces TLS 1.3 mutual authentication backed by HSM device certificates and strict MQTT payload validation at the carrier boundary.",
+      "category": "preventive",
+      "status": "implemented",
+      "appliesTo": [
+        "TB-carrier-edge",
+        "AS3"
+      ],
+      "implementedBy": [
+        "comp-hsm-rot",
+        "comp-relay-firmware"
+      ],
+      "satisfies": [
+        "req-SR-014"
+      ],
+      "properties": [
+        {
+          "name": "nist800160v1:principles",
+          "value": "Mediated Access, Domain Separation, Defense In Depth"
+        },
+        {
+          "name": "nist800160v2:techniques",
+          "value": "Segmentation, Substantiated Integrity"
+        }
+      ]
+    },
+    {
+      "refId": "CTRL-SECURE-BOOT",
+      "name": "HSM-Anchored Secure Boot & Firmware Verification",
+      "description": "Verifies firmware cryptographic signatures against immutable HSM root-of-trust anchors on every boot and maintenance exit, rejecting unsigned or downgraded images.",
+      "category": "preventive",
+      "status": "implemented",
+      "appliesTo": [
+        "AS1",
+        "zone-gateway-enclosure"
+      ],
+      "implementedBy": [
+        "comp-hsm-rot"
+      ],
+      "satisfies": [
+        "req-REQ-001"
+      ],
+      "properties": [
+        {
+          "name": "nist800160v1:principles",
+          "value": "Minimal Trusted Elements, Protective Defaults, Trustworthy System Control"
+        },
+        {
+          "name": "nist800160v2:techniques",
+          "value": "Substantiated Integrity"
+        }
+      ]
+    },
+    {
+      "refId": "CTRL-DEGRADED-BUFFER",
+      "name": "Degraded Store-and-Forward Telemetry Continuity",
+      "description": "Isolates the cellular modem upon link disruption or anomaly and continues local encrypted buffering for up to 72 hours until verified reconnection.",
+      "category": "recovery",
+      "status": "implemented",
+      "appliesTo": [
+        "AS1",
+        "AS2"
+      ],
+      "implementedBy": [
+        "comp-relay-firmware"
+      ],
+      "satisfies": [
+        "req-CR-001"
+      ],
+      "properties": [
+        {
+          "name": "nist800160v1:principles",
+          "value": "Protective Failure, Protective Recovery, Continuous Protection"
+        },
+        {
+          "name": "nist800160v2:techniques",
+          "value": "Redundancy, Adaptive Response"
+        }
+      ]
+    }
+  ],
+  "definitions": {
+    "parties": [
+      {
+        "refId": "party-acme-embedded",
+        "roles": [
+          {
+            "role": "manufacturer"
+          },
+          {
+            "role": "owner"
+          }
+        ],
+        "organization": {
+          "name": "Acme Embedded"
+        }
+      },
+      {
+        "refId": "party-nimbus-radio",
+        "roles": [
+          {
+            "role": "supplier"
+          }
+        ],
+        "organization": {
+          "name": "Nimbus Radio"
+        }
+      },
+      {
+        "refId": "party-acme-silicon",
+        "roles": [
+          {
+            "role": "supplier"
+          }
+        ],
+        "organization": {
+          "name": "Acme Silicon"
+        }
+      },
+      {
+        "refId": "party-ops-cloud",
+        "roles": [
+          {
+            "role": "operator"
+          }
+        ],
+        "system": {
+          "label": "Operations Cloud"
+        }
+      },
+      {
+        "refId": "party-field-technician",
+        "roles": [
+          {
+            "role": "maintainer"
+          }
+        ],
+        "system": {
+          "label": "Field Maintenance Laptop"
+        }
+      }
+    ],
+    "businessObjectives": [
+      {
+        "refId": "bo-reliable-telemetry",
+        "name": "Continuous Integrity-Protected Field Telemetry",
+        "description": "Deliver accurate field-sensor telemetry to Operations Cloud continuously, withstanding intermittent carrier loss or untrusted network adversity.",
+        "criticality": "high",
+        "owner": {
+          "ref": "party-acme-embedded"
+        }
+      }
+    ],
+    "useCases": [
+      {
+        "refId": "uc-nominal-relay",
+        "name": "Relay Field Telemetry to Operations Cloud",
+        "description": "Continuously ingest field-sensor readings, buffer locally, authenticate via HSM-backed mTLS, and publish telemetry batches over LTE/MQTT.",
+        "actors": [
+          "actor-ops-cloud"
+        ],
+        "preconditions": [
+          "Secure boot verification succeeded via HSM root of trust."
+        ],
+        "postconditions": [
+          "Telemetry batch acknowledged by Operations Cloud or preserved in encrypted local buffer."
+        ],
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Telemetry Relay Service ingests field telemetry record and writes to Local Telemetry Buffer."
+          },
+          {
+            "number": 2,
+            "description": "Relay Service batches records, authenticates via HSM mTLS credentials, and transmits over Cellular Modem Stack."
+          },
+          {
+            "number": 3,
+            "description": "Operations Cloud validates mutual TLS certificate and ingests telemetry batch."
+          }
+        ],
+        "requirements": [
+          "req-REQ-001",
+          "req-CR-001",
+          "req-SR-014"
+        ],
+        "businessObjectives": [
+          "bo-reliable-telemetry"
+        ]
+      },
+      {
+        "refId": "uc-field-maintenance",
+        "name": "Perform Authenticated Local Field Maintenance",
+        "description": "Technician connects locally via USB in FieldMaintenance mode (carrier disabled) to run signed diagnostics or apply verified firmware updates.",
+        "actors": [
+          "actor-maint-laptop"
+        ],
+        "preconditions": [
+          "Gateway physically unlocked and switched to FieldMaintenance mode with cellular modem isolated."
+        ],
+        "postconditions": [
+          "Diagnostics completed or signed firmware verified on next SecureBoot."
+        ],
+        "requirements": [
+          "req-REQ-001"
+        ]
+      }
+    ],
+    "requirements": [
+      {
+        "refId": "req-REQ-001",
+        "id": "REQ-001",
+        "name": "End-to-End Telemetry Integrity",
+        "description": "The Telemetry Gateway shall relay sensor telemetry to Operations Cloud with verified batch integrity across nominal operations.",
+        "type": [
+          "functional"
+        ],
+        "priority": "high",
+        "status": "approved"
+      },
+      {
+        "refId": "req-CR-001",
+        "id": "CR-001",
+        "name": "Degraded Store-and-Forward Continuity",
+        "description": "Upon carrier disruption or anomaly, isolate the cellular modem and continue local encrypted telemetry buffering in DegradedStoreAndForward mode for at least 72 hours.",
+        "type": [
+          "availability",
+          "reliability"
+        ],
+        "priority": "high",
+        "status": "approved",
+        "acceptanceCriteria": [
+          {
+            "id": "VC-CR-001",
+            "description": "Inject carrier link fault and verify automated transition to DegradedStoreAndForward with zero telemetry loss and modem isolation."
+          }
+        ],
+        "properties": [
+          {
+            "name": "nist800160v2:goal",
+            "value": "Withstand"
+          },
+          {
+            "name": "nist800160v2:objective",
+            "value": "Continue"
+          },
+          {
+            "name": "nist800160v2:technique",
+            "value": "Redundancy, Adaptive Response"
+          }
+        ]
+      },
+      {
+        "refId": "req-SR-014",
+        "id": "SR-014",
+        "name": "Enforce HSM-Backed TLS 1.3 mTLS at Carrier Edge",
+        "description": "Ingested from threat-modeler: The carrier edge shall enforce TLS 1.3 mutual authentication with HSM-backed device certificates and reject protocol downgrade attempts.",
+        "type": [
+          "security"
+        ],
+        "priority": "critical",
+        "status": "approved",
+        "acceptanceCriteria": [
+          {
+            "id": "VC-014",
+            "description": "Run TLS 1.3 downgrade and unauthenticated-peer rejection test against carrier edge plus ProVerif secrecy/authenticity verification."
+          }
+        ],
+        "properties": [
+          {
+            "name": "se:originSkill",
+            "value": "threat-modeler"
+          },
+          {
+            "name": "se:threatRefs",
+            "value": "T-007"
+          }
+        ]
+      }
+    ],
+    "dataObjects": [
+      {
+        "refId": "do-telemetry-record",
+        "name": "TelemetryRecord",
+        "description": "Single field-sensor telemetry reading.",
+        "profile": {
+          "ref": "dp-field-telemetry"
+        },
+        "informationTypes": [
+          "telemetry",
+          "operational"
+        ],
+        "format": {
+          "mediaType": "application/cbor"
+        }
+      },
+      {
+        "refId": "do-telemetry-batch",
+        "name": "TelemetryBatch",
+        "description": "Integrity-protected batch of telemetry records queued for uplink.",
+        "profile": {
+          "ref": "dp-field-telemetry"
+        },
+        "informationTypes": [
+          "telemetry",
+          "operational"
+        ],
+        "format": {
+          "mediaType": "application/cbor"
+        }
+      },
+      {
+        "refId": "do-maint-command",
+        "name": "MaintenanceCommand",
+        "description": "Cryptographically signed local diagnostic or maintenance command.",
+        "profile": {
+          "ref": "dp-maint-control"
+        },
+        "informationTypes": [
+          "authentication",
+          "operational"
+        ],
+        "format": {
+          "mediaType": "application/octet-stream"
+        }
+      }
+    ]
+  },
+  "profiles": {
+    "dataProfiles": [
+      {
+        "refId": "dp-field-telemetry",
+        "name": "Field Sensor Telemetry Data Profile",
+        "description": "Operational sensor readings requiring high integrity and moderate confidentiality in transit and in local flash buffer.",
+        "classification": "internal",
+        "informationTypes": [
+          "telemetry",
+          "operational"
+        ],
+        "ttl": 259200
+      },
+      {
+        "refId": "dp-maint-control",
+        "name": "Maintenance & Control Plane Profile",
+        "description": "Privileged diagnostic and firmware update commands governed under Trustworthy System Control.",
+        "classification": "restricted",
+        "informationTypes": [
+          "authentication",
+          "operational",
+          "device"
+        ]
+      }
+    ]
+  },
+  "blueprints": [
+    {
+      "refId": "bp-telemetry-gateway-l2",
+      "name": "Telemetry Gateway L2 Architecture & Behavior Blueprint (ABOM + BOB)",
+      "description": "Canonical L2 architectural and behavioral model of the Telemetry Gateway spanning nominal, degraded, maintenance, recovery, and fail-secure modes.",
+      "metadata": {
+        "timestamp": "2026-11-29T18:00:00Z",
+        "ordinalVersion": "1.0",
+        "lifecycles": [
+          {
+            "phase": "design"
+          }
+        ]
+      },
+      "modelTypes": [
+        "architecture",
+        "logical",
+        "physical",
+        "data-flow",
+        "behavioral"
+      ],
+      "scope": {
+        "refId": "scope-gateway-l2",
+        "name": "Telemetry Gateway Fielded v3 (L2)",
+        "description": "Includes the gateway enclosure (MCU relay service, local buffer, HSM root of trust, cellular modem) and its external interfaces to Operations Cloud and Field Maintenance Laptop. Excludes Operations Cloud internal backend microservices.",
+        "boundaries": [
+          "TB-device-enclosure",
+          "TB-carrier-edge",
+          "TB-hsm-tcb"
+        ],
+        "includedComponents": [
+          "comp-telemetry-gateway",
+          "comp-relay-firmware",
+          "comp-modem-module",
+          "comp-hsm-rot"
+        ]
+      },
+      "zones": [
+        {
+          "refId": "zone-gateway-enclosure",
+          "name": "Gateway Device Enclosure",
+          "description": "Tamper-evident physical enclosure housing the MCU, buffer, HSM, and cellular modem.",
+          "type": "physical",
+          "characteristics": [
+            "tamper-evident enclosure",
+            "field-deployed edge hardware"
+          ],
+          "inScope": true
+        },
+        {
+          "refId": "zone-hsm-tcb",
+          "name": "Hardware Root-of-Trust Enclave (TCB)",
+          "description": "Physically isolated FIPS 140-3 Level 3 secure element implementing Minimal Trusted Elements.",
+          "type": "trust",
+          "parent": "zone-gateway-enclosure",
+          "characteristics": [
+            "physical isolation",
+            "non-exportable private keys",
+            "trust-tier-3"
+          ],
+          "inScope": true
+        },
+        {
+          "refId": "zone-carrier-untrusted",
+          "name": "External Cellular Carrier Network",
+          "description": "Untrusted public cellular transport connecting the gateway edge to Operations Cloud.",
+          "type": "network",
+          "characteristics": [
+            "untrusted transport",
+            "RF/EM exposure"
+          ],
+          "inScope": false
+        },
+        {
+          "refId": "zone-ops-cloud",
+          "name": "Operations Cloud Enclave",
+          "description": "Authorized backend ingestion environment.",
+          "type": "trust",
+          "inScope": false
+        },
+        {
+          "refId": "zone-field-maintenance",
+          "name": "Local Physical Maintenance Zone",
+          "description": "Direct physical USB connection zone active only during FieldMaintenance mode.",
+          "type": "physical",
+          "inScope": true
+        }
+      ],
+      "boundaries": [
+        {
+          "refId": "TB-carrier-edge",
+          "name": "Carrier Network Edge Trust Boundary",
+          "type": "trust",
+          "zones": [
+            "zone-gateway-enclosure",
+            "zone-carrier-untrusted"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "mtls",
+              "certificate"
+            ],
+            "authorization": [
+              "rbac"
+            ],
+            "dataValidation": true,
+            "logging": true,
+            "monitoring": true,
+            "protocols": [
+              "TLS 1.3",
+              "MQTT"
+            ]
+          },
+          "sessionManagement": {
+            "accessTokenExpires": true,
+            "idleTimeout": 900,
+            "absoluteTimeout": 86400
+          },
+          "inScope": true
+        },
+        {
+          "refId": "TB-device-enclosure",
+          "name": "Gateway Device Enclosure Physical Maintenance Boundary",
+          "type": "physical",
+          "zones": [
+            "zone-field-maintenance",
+            "zone-gateway-enclosure"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "certificate"
+            ],
+            "authorization": [
+              "rbac"
+            ],
+            "dataValidation": true,
+            "logging": true,
+            "protocols": [
+              "USB 2.0",
+              "signed-vendor-diag"
+            ]
+          },
+          "inScope": true
+        },
+        {
+          "refId": "TB-hsm-tcb",
+          "name": "HSM Trusted Computing Base Boundary",
+          "type": "trust",
+          "zones": [
+            "zone-gateway-enclosure",
+            "zone-hsm-tcb"
+          ],
+          "crossingRequirements": {
+            "authentication": [
+              "hmac"
+            ],
+            "dataValidation": true,
+            "protocols": [
+              "SPI-encrypted"
+            ]
+          },
+          "inScope": true
+        }
+      ],
+      "assets": [
+        {
+          "refId": "AS1",
+          "componentRef": "comp-relay-firmware",
+          "name": "Telemetry Relay Service",
+          "description": "Ingests field sensor records, manages degraded store-and-forward buffering, and orchestrates authenticated uplink.",
+          "inScope": true,
+          "zone": "zone-gateway-enclosure",
+          "classification": {
+            "criticality": "high",
+            "riskAttributes": [
+              "confidentiality",
+              "integrity",
+              "availability",
+              "authenticity",
+              "non-repudiation"
+            ]
+          },
+          "responsibilities": [
+            "Ingest field telemetry",
+            "Buffer records during carrier disruption",
+            "Enforce signed maintenance commands"
+          ],
+          "interfaces": [
+            {
+              "name": "diagIn",
+              "type": "cli",
+              "protocol": "signed-vendor-diag",
+              "authentication": [
+                "certificate"
+              ]
+            }
+          ],
+          "useCases": [
+            "uc-nominal-relay",
+            "uc-field-maintenance"
+          ],
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L2"
+            },
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:fips199:confidentiality",
+              "value": "moderate"
+            },
+            {
+              "name": "se:fips199:integrity",
+              "value": "high"
+            },
+            {
+              "name": "se:fips199:availability",
+              "value": "high"
+            },
+            {
+              "name": "se:fips199:authenticity",
+              "value": "high"
+            },
+            {
+              "name": "se:fips199:nonRepudiation",
+              "value": "moderate"
+            }
+          ]
+        },
+        {
+          "refId": "AS2",
+          "type": "data-store",
+          "name": "Local Telemetry Buffer",
+          "description": "Encrypted non-volatile ring buffer holding field telemetry records across nominal and 72-hour degraded store-and-forward operation.",
+          "inScope": true,
+          "zone": "zone-gateway-enclosure",
+          "classification": {
+            "criticality": "moderate",
+            "riskAttributes": [
+              "confidentiality",
+              "integrity",
+              "availability",
+              "authenticity"
+            ]
+          },
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L2"
+            },
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:elementUri",
+              "value": "urn:model:acme:telemetry-gateway/part/buffer"
+            }
+          ]
+        },
+        {
+          "refId": "AS3",
+          "componentRef": "comp-modem-module",
+          "name": "Cellular Modem Stack",
+          "description": "COTS LTE radio carrier interface terminating cellular transport.",
+          "inScope": true,
+          "zone": "zone-gateway-enclosure",
+          "classification": {
+            "criticality": "high",
+            "riskAttributes": [
+              "integrity",
+              "availability",
+              "authenticity"
+            ]
+          },
+          "interfaces": [
+            {
+              "name": "carrierEdge",
+              "type": "messaging",
+              "protocol": "MQTT over TLS 1.3 / IP / LTE-Uu",
+              "authentication": [
+                "mtls"
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L2"
+            },
+            {
+              "name": "se:domain",
+              "value": "carrier"
+            },
+            {
+              "name": "se:physical",
+              "value": "electrical,em"
+            }
+          ]
+        },
+        {
+          "refId": "AS6",
+          "componentRef": "comp-hsm-rot",
+          "name": "Hardware Root of Trust (HSM)",
+          "description": "Minimal Trusted Computing Base element performing secure boot verification, firmware signature checks, and mTLS private-key operations.",
+          "inScope": true,
+          "zone": "zone-hsm-tcb",
+          "classification": {
+            "criticality": "critical",
+            "riskAttributes": [
+              "confidentiality",
+              "integrity",
+              "availability",
+              "authenticity",
+              "non-repudiation"
+            ]
+          },
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L2"
+            },
+            {
+              "name": "se:domain",
+              "value": "security"
+            },
+            {
+              "name": "se:trustedComputingBase",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "refId": "AS4",
+          "partyRef": "party-ops-cloud",
+          "name": "Operations Cloud",
+          "inScope": false,
+          "zone": "zone-ops-cloud",
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L1"
+            },
+            {
+              "name": "se:domain",
+              "value": "application"
+            }
+          ]
+        },
+        {
+          "refId": "AS5",
+          "partyRef": "party-field-technician",
+          "name": "Field Maintenance Laptop",
+          "inScope": false,
+          "zone": "zone-field-maintenance",
+          "properties": [
+            {
+              "name": "se:level",
+              "value": "L1"
+            },
+            {
+              "name": "se:domain",
+              "value": "maintenance"
+            }
+          ]
+        }
+      ],
+      "dataStores": [
+        {
+          "refId": "ds-local-buffer",
+          "name": "Local Telemetry Buffer Store",
+          "description": "Encrypted flash-backed ring buffer on Main MCU.",
+          "inScope": true,
+          "type": "file",
+          "environment": "field-embedded",
+          "zone": "zone-gateway-enclosure",
+          "dataSets": [
+            "dataset-buffered-telemetry"
+          ],
+          "authorization": [
+            "capability"
+          ]
+        }
+      ],
+      "dataSets": [
+        {
+          "refId": "dataset-buffered-telemetry",
+          "name": "Buffered Field Telemetry Dataset",
+          "description": "Integrity-protected operational telemetry queued for uplink or retained during degraded operation.",
+          "dataProfiles": [
+            {
+              "ref": "dp-field-telemetry"
+            }
+          ],
+          "dataObjects": [
+            {
+              "ref": "do-telemetry-record"
+            },
+            {
+              "ref": "do-telemetry-batch"
+            }
+          ],
+          "inScope": true,
+          "placements": [
+            {
+              "dataStore": "ds-local-buffer",
+              "encrypted": true,
+              "retention": "P3D"
+            }
+          ]
+        }
+      ],
+      "actors": [
+        {
+          "refId": "actor-ops-cloud",
+          "party": {
+            "ref": "party-ops-cloud"
+          },
+          "description": "Cloud telemetry ingestion service.",
+          "inScope": false,
+          "zone": "zone-ops-cloud"
+        },
+        {
+          "refId": "actor-maint-laptop",
+          "party": {
+            "ref": "party-field-technician"
+          },
+          "description": "Authorized field technician maintenance terminal.",
+          "inScope": false,
+          "zone": "zone-field-maintenance",
+          "permissions": [
+            "signed-diagnostics",
+            "signed-firmware-upload"
+          ]
+        }
+      ],
+      "flows": [
+        {
+          "refId": "F1",
+          "name": "Write Telemetry Record to Buffer",
+          "type": "data",
+          "source": "AS1",
+          "destination": "AS2",
+          "bidirectional": false,
+          "synchronous": true,
+          "encrypted": true,
+          "dataObjects": [
+            {
+              "ref": "do-telemetry-record"
+            }
+          ],
+          "dataProfiles": [
+            {
+              "ref": "dp-field-telemetry"
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-operational"
+            }
+          ]
+        },
+        {
+          "refId": "F2",
+          "name": "Read Telemetry Batch to Modem",
+          "type": "data",
+          "source": "AS2",
+          "destination": "AS3",
+          "bidirectional": false,
+          "synchronous": false,
+          "encrypted": true,
+          "dataObjects": [
+            {
+              "ref": "do-telemetry-batch"
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-operational"
+            }
+          ]
+        },
+        {
+          "refId": "F3",
+          "name": "Cellular Telemetry Uplink",
+          "description": "Mutually authenticated TLS 1.3 MQTT telemetry uplink across cellular LTE carrier edge.",
+          "type": "data",
+          "source": "AS3",
+          "destination": "AS4",
+          "bidirectional": true,
+          "synchronous": false,
+          "encrypted": true,
+          "protocols": [
+            "LTE-Uu",
+            "IP",
+            "TLS 1.3",
+            "MQTT"
+          ],
+          "authentication": [
+            "mtls"
+          ],
+          "authorization": [
+            "rbac"
+          ],
+          "dataObjects": [
+            {
+              "ref": "do-telemetry-batch"
+            }
+          ],
+          "dataProfiles": [
+            {
+              "ref": "dp-field-telemetry"
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-operational"
+            },
+            {
+              "name": "se:crossesBoundary",
+              "value": "TB-carrier-edge"
+            },
+            {
+              "name": "sysmlsec:attackerChannelModel",
+              "value": "publicDolevYao"
+            }
+          ]
+        },
+        {
+          "refId": "F4",
+          "name": "Local Signed Maintenance Channel",
+          "description": "Challenge-response signed maintenance diagnostics over local USB in FieldMaintenance mode (carrier disabled).",
+          "type": "control",
+          "source": "AS5",
+          "destination": "AS1",
+          "bidirectional": true,
+          "synchronous": true,
+          "encrypted": false,
+          "protocols": [
+            "USB 2.0",
+            "signed-vendor-diag"
+          ],
+          "authentication": [
+            "certificate"
+          ],
+          "authorization": [
+            "rbac"
+          ],
+          "dataObjects": [
+            {
+              "ref": "do-maint-command"
+            }
+          ],
+          "dataProfiles": [
+            {
+              "ref": "dp-maint-control"
+            }
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "maintenance"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-maintenance"
+            },
+            {
+              "name": "se:crossesBoundary",
+              "value": "TB-device-enclosure"
+            },
+            {
+              "name": "sysmlsec:attackerChannelModel",
+              "value": "physicallyProtected"
+            }
+          ]
+        },
+        {
+          "refId": "F5",
+          "name": "HSM Cryptographic & Attestation Service",
+          "description": "Internal encrypted SPI bus between Relay Service and Hardware Root of Trust for signing and mTLS handshakes.",
+          "type": "control",
+          "source": "AS1",
+          "destination": "AS6",
+          "bidirectional": true,
+          "synchronous": true,
+          "encrypted": true,
+          "protocols": [
+            "SPI-encrypted"
+          ],
+          "authentication": [
+            "hmac"
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "security"
+            },
+            {
+              "name": "se:crossesBoundary",
+              "value": "TB-hsm-tcb"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "ref": "AS1",
+          "dependsOn": [
+            "AS2",
+            "AS3",
+            "AS6"
+          ]
+        },
+        {
+          "ref": "zone-gateway-enclosure",
+          "contains": [
+            "AS1",
+            "AS2",
+            "AS3",
+            "zone-hsm-tcb"
+          ]
+        },
+        {
+          "ref": "zone-hsm-tcb",
+          "contains": [
+            "AS6"
+          ]
+        }
+      ],
+      "behaviors": {
+        "instances": [
+          {
+            "refId": "beh-secure-boot",
+            "behavior": "hardware:boot:executesSecureBoot",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "startup",
+            "actors": [
+              "AS6"
+            ],
+            "targets": [
+              "AS1"
+            ]
+          },
+          {
+            "refId": "beh-verify-fw-sig",
+            "behavior": "hardware:firmware:verifiesFirmwareSignature",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "startup",
+            "actors": [
+              "AS6"
+            ],
+            "targets": [
+              "AS1"
+            ]
+          },
+          {
+            "refId": "beh-ingest-telemetry",
+            "behavior": "data:ingestion:receivesMessage",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "event-driven",
+            "actors": [
+              "AS1"
+            ],
+            "targets": [
+              "AS2"
+            ]
+          },
+          {
+            "refId": "beh-store-telemetry",
+            "behavior": "data:storage:storesData",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "event-driven",
+            "actors": [
+              "AS1"
+            ],
+            "targets": [
+              "AS2"
+            ]
+          },
+          {
+            "refId": "beh-mtls-auth",
+            "behavior": "security:authentication:authenticatesDevice",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "scheduled",
+            "actors": [
+              "AS6",
+              "AS3"
+            ],
+            "targets": [
+              "AS4"
+            ]
+          },
+          {
+            "refId": "beh-transmit-batch",
+            "behavior": "network:transmission:sendsData",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "scheduled",
+            "actors": [
+              "AS3"
+            ],
+            "targets": [
+              "AS4"
+            ]
+          },
+          {
+            "refId": "beh-operate-normal",
+            "behavior": "system:operationalState:operatesNormally",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "continuous",
+            "actors": [
+              "AS1"
+            ]
+          },
+          {
+            "refId": "beh-degrade-gracefully",
+            "behavior": "system:resilience:degradesGracefully",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "condition-based",
+            "actors": [
+              "AS1"
+            ],
+            "targets": [
+              "AS2",
+              "AS3"
+            ]
+          },
+          {
+            "refId": "beh-fail-secure",
+            "behavior": "system:operationalState:entersFailSecureState",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "event-driven",
+            "actors": [
+              "AS6",
+              "AS1"
+            ],
+            "targets": [
+              "AS3"
+            ]
+          },
+          {
+            "refId": "beh-reconstitute",
+            "behavior": "system:resilience:recoversFromFailure",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "on-demand",
+            "actors": [
+              "AS6"
+            ],
+            "targets": [
+              "AS1"
+            ]
+          }
+        ],
+        "graphs": [
+          {
+            "refId": "bg-fn001-relay-activity",
+            "name": "FN-001 Telemetry Relay Activity Flow",
+            "description": "Declared activity pipeline for nominal sensor telemetry ingestion, buffering, mTLS authentication, and transmission.",
+            "kind": "activity",
+            "subject": "AS1",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "continuous",
+            "nodes": [
+              {
+                "refId": "n-act-start",
+                "kind": "initial",
+                "name": "Start Relay Cycle"
+              },
+              {
+                "refId": "n-act-ingest",
+                "kind": "activity",
+                "name": "Ingest Sensor Record",
+                "ref": "beh-ingest-telemetry"
+              },
+              {
+                "refId": "n-act-store",
+                "kind": "activity",
+                "name": "Encrypt & Buffer Record",
+                "ref": "beh-store-telemetry"
+              },
+              {
+                "refId": "n-act-auth",
+                "kind": "activity",
+                "name": "Authenticate Device via HSM mTLS",
+                "ref": "beh-mtls-auth"
+              },
+              {
+                "refId": "n-act-send",
+                "kind": "activity",
+                "name": "Transmit Telemetry Batch",
+                "ref": "beh-transmit-batch"
+              },
+              {
+                "refId": "n-act-end",
+                "kind": "final",
+                "name": "End Relay Cycle"
+              }
+            ],
+            "transitions": [
+              {
+                "refId": "tr-act-1",
+                "source": "n-act-start",
+                "target": "n-act-ingest"
+              },
+              {
+                "refId": "tr-act-2",
+                "source": "n-act-ingest",
+                "target": "n-act-store"
+              },
+              {
+                "refId": "tr-act-3",
+                "source": "n-act-store",
+                "target": "n-act-auth",
+                "guard": "carrierAvailable == true"
+              },
+              {
+                "refId": "tr-act-4",
+                "source": "n-act-auth",
+                "target": "n-act-send",
+                "guard": "mtlsVerified == true"
+              },
+              {
+                "refId": "tr-act-5",
+                "source": "n-act-send",
+                "target": "n-act-end"
+              }
+            ]
+          },
+          {
+            "refId": "bg-gateway-operational-modes",
+            "name": "Gateway Operational & Cyber-Resiliency State Machine",
+            "description": "Declared operational, degraded (NIST 800-160 Vol. 2 Withstand/Continue), maintenance, fail-secure (Vol. 1 Protective Failure), and authenticated recovery (Vol. 2 Reconstitute) states.",
+            "kind": "state-machine",
+            "subject": "comp-telemetry-gateway",
+            "acknowledgment": [
+              "declared"
+            ],
+            "trigger": "startup",
+            "nodes": [
+              {
+                "refId": "st-initial",
+                "kind": "initial",
+                "name": "Power On"
+              },
+              {
+                "refId": "st-secure-boot",
+                "kind": "state",
+                "name": "SecureBoot",
+                "onEntry": "beh-secure-boot",
+                "doActivity": "beh-verify-fw-sig"
+              },
+              {
+                "refId": "st-nominal",
+                "kind": "state",
+                "name": "NominalOperational",
+                "doActivity": "beh-operate-normal"
+              },
+              {
+                "refId": "st-degraded",
+                "kind": "state",
+                "name": "DegradedStoreAndForward",
+                "onEntry": "beh-degrade-gracefully",
+                "doActivity": "beh-store-telemetry"
+              },
+              {
+                "refId": "st-maintenance",
+                "kind": "state",
+                "name": "FieldMaintenance"
+              },
+              {
+                "refId": "st-fail-secure",
+                "kind": "state",
+                "name": "FailSecureLockdown",
+                "onEntry": "beh-fail-secure"
+              },
+              {
+                "refId": "st-recovery",
+                "kind": "state",
+                "name": "AuthenticatedRecovery",
+                "doActivity": "beh-reconstitute"
+              }
+            ],
+            "transitions": [
+              {
+                "refId": "tr-st-0",
+                "source": "st-initial",
+                "target": "st-secure-boot"
+              },
+              {
+                "refId": "tr-st-1",
+                "name": "bootOk",
+                "source": "st-secure-boot",
+                "target": "st-nominal",
+                "guard": "firmwareSignatureValid == true"
+              },
+              {
+                "refId": "tr-st-2",
+                "name": "bootFail",
+                "source": "st-secure-boot",
+                "target": "st-fail-secure",
+                "guard": "firmwareSignatureValid == false"
+              },
+              {
+                "refId": "tr-st-3",
+                "name": "carrierLoss",
+                "description": "Carrier link fault or detected anomaly isolates modem and enters degraded store-and-forward mode.",
+                "source": "st-nominal",
+                "target": "st-degraded",
+                "trigger": "condition-based",
+                "guard": "carrierFaultOrAnomaly == true"
+              },
+              {
+                "refId": "tr-st-4",
+                "name": "carrierRestored",
+                "description": "Carrier link verified healthy; resume nominal uplink.",
+                "source": "st-degraded",
+                "target": "st-nominal",
+                "trigger": "condition-based",
+                "guard": "carrierHealthyAndVerified == true"
+              },
+              {
+                "refId": "tr-st-5",
+                "name": "enterMaintenance",
+                "description": "Technician engages physical maintenance switch.",
+                "source": "st-nominal",
+                "target": "st-maintenance",
+                "trigger": "user-initiated",
+                "guard": "physicalMaintenanceSwitch == true"
+              },
+              {
+                "refId": "tr-st-6",
+                "name": "exitMaintenance",
+                "description": "Maintenance finished; reboot through SecureBoot verification.",
+                "source": "st-maintenance",
+                "target": "st-secure-boot",
+                "trigger": "user-initiated"
+              },
+              {
+                "refId": "tr-st-7",
+                "name": "tamperOrIntegrityFault",
+                "description": "Physical tamper or runtime integrity fault forces fail-secure lockdown.",
+                "source": "st-nominal",
+                "target": "st-fail-secure",
+                "trigger": "signal",
+                "guard": "integrityViolation == true"
+              },
+              {
+                "refId": "tr-st-8",
+                "name": "startRecovery",
+                "description": "Authorized operator initiates authenticated golden-image reconstitution.",
+                "source": "st-fail-secure",
+                "target": "st-recovery",
+                "trigger": "on-demand"
+              },
+              {
+                "refId": "tr-st-9",
+                "name": "recoveryComplete",
+                "source": "st-recovery",
+                "target": "st-secure-boot",
+                "guard": "goldenImageVerified == true"
+              }
+            ]
+          }
+        ]
+      },
+      "assumptions": [
+        {
+          "refId": "asm-modem-version",
+          "description": "Exact firmware version of COTS Nimbus Radio modem module is not yet pinned at design stage and must be locked prior to production build.",
+          "topic": "technical",
+          "relatedAssets": [
+            "AS3"
+          ],
+          "validity": "unverified",
+          "impact": "Supply-chain CVE correlation for AS3 requires finalized firmware version before release."
+        },
+        {
+          "refId": "asm-physical-tamper",
+          "description": "Field maintenance port is physically inaccessible during nominal operations without triggering enclosure tamper switch.",
+          "topic": "security",
+          "relatedAssets": [
+            "AS1",
+            "AS5"
+          ],
+          "validity": "unverified",
+          "validationMethod": "Physical enclosure inspection and tamper-switch verification test"
+        }
+      ],
+      "useCases": [
+        {
+          "ref": "uc-nominal-relay",
+          "assets": [
+            "AS1",
+            "AS2",
+            "AS3",
+            "AS4",
+            "AS6"
+          ],
+          "flows": [
+            "F1",
+            "F2",
+            "F3",
+            "F5"
+          ],
+          "requirements": [
+            "req-REQ-001",
+            "req-CR-001",
+            "req-SR-014"
+          ]
+        },
+        {
+          "ref": "uc-field-maintenance",
+          "assets": [
+            "AS1",
+            "AS5",
+            "AS6"
+          ],
+          "flows": [
+            "F4",
+            "F5"
+          ],
+          "requirements": [
+            "req-REQ-001"
+          ]
+        }
+      ],
+      "requirements": [
+        "req-REQ-001",
+        "req-CR-001",
+        "req-SR-014"
+      ]
+    }
+  ],
+  "perspectives": [
+    {
+      "refId": "persp-threat-modeling-intake",
+      "name": "Threat Modeling Intake Viewpoint (ISO 42010 → SecEP)",
+      "description": "Curated view exposing architectural zones, trust boundaries, assets, data flows, declared behaviors, and supply-chain identifiers for threat-modeler consumption.",
+      "domains": [
+        "threat-modeling",
+        "cyber-security"
+      ],
+      "mappings": [
+        {
+          "expression": "$.blueprints[*].zones[*]",
+          "nativeName": "Trust & Physical Zones",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].boundaries[*]",
+          "nativeName": "Trust Boundaries & Crossing Requirements",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].assets[*]",
+          "nativeName": "Protected Assets & Owner Categorizations",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].flows[*]",
+          "nativeName": "Information Pathways & Carrier Stacks",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].behaviors",
+          "nativeName": "Declared Bill of Behaviors (BOB)",
+          "relevance": "recommended"
+        },
+        {
+          "expression": "$.inventories[*].components[*].identifiers[*]",
+          "nativeName": "Supply-Chain Component Identifiers (CPE/PURL)",
+          "relevance": "recommended"
+        }
+      ]
+    },
+    {
+      "refId": "persp-cyber-resiliency",
+      "name": "Cyber Resiliency Engineering Viewpoint (NIST SP 800-160 Vol. 2)",
+      "description": "Curated view highlighting degraded-mode state machines, reconstitution behaviors, resiliency requirements, and engineered recovery controls.",
+      "domains": [
+        "resilience",
+        "embedded-systems"
+      ],
+      "mappings": [
+        {
+          "expression": "$.blueprints[*].behaviors.graphs[?(@.kind=='state-machine')]",
+          "nativeName": "Operational, Degraded, Fail-Secure & Recovery Modes",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.definitions.requirements[?(@.id=='CR-001')]",
+          "nativeName": "Cyber Resiliency Requirements (CR-###)",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.controls[*]",
+          "nativeName": "Engineered Trustworthy & Resilient Controls",
+          "relevance": "recommended"
+        }
+      ]
+    }
+  ]
+}
