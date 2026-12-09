@@ -402,7 +402,14 @@
           "functional"
         ],
         "priority": "high",
-        "status": "approved"
+        "status": "approved",
+        "fitCriterion": "G: verified HMAC/mTLS batch integrity match rate; T(NominalOperational): 100% of relayed batches; R: G == T.",
+        "acceptanceCriteria": [
+          {
+            "id": "VC-001",
+            "description": "Verify end-to-end HMAC/mTLS batch integrity across nominal relay traces and reject corrupted batches."
+          }
+        ]
       },
       {
         "refId": "req-CR-001",
@@ -415,6 +422,7 @@
         ],
         "priority": "high",
         "status": "approved",
+        "fitCriterion": "G: lossless local encrypted buffer retention duration with modem isolated; T(DegradedStoreAndForward): 72 hours at nominal sensor rate; R: G >= T and droppedRecords == 0.",
         "acceptanceCriteria": [
           {
             "id": "VC-CR-001",
@@ -446,6 +454,7 @@
         ],
         "priority": "critical",
         "status": "approved",
+        "fitCriterion": "G: unauthenticated or pre-TLS-1.3 sessions accepted at TB-carrier-edge; T(NominalOperational): 0 accepted sessions; R: G == T.",
         "acceptanceCriteria": [
           {
             "id": "VC-014",
@@ -767,6 +776,18 @@
             {
               "name": "se:fips199:nonRepudiation",
               "value": "moderate"
+            },
+            {
+              "name": "se:controlRole",
+              "value": "controller"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
+            },
+            {
+              "name": "se:processModelEstimate",
+              "value": "TelemetryRelayService::estimatedCarrierHealthy"
             }
           ]
         },
@@ -838,6 +859,18 @@
             {
               "name": "se:physical",
               "value": "electrical,em"
+            },
+            {
+              "name": "se:controlRole",
+              "value": "controlledProcess"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
+            },
+            {
+              "name": "se:modeledProcessState",
+              "value": "CellularModemStack::actualCarrierLinkHealthy"
             }
           ]
         },
@@ -870,6 +903,14 @@
             {
               "name": "se:trustedComputingBase",
               "value": "true"
+            },
+            {
+              "name": "se:controlRole",
+              "value": "sensor"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
             }
           ]
         },
@@ -1005,6 +1046,14 @@
             {
               "name": "se:phase",
               "value": "PH-operational"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "eventDriven"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "identityAssumption"
             }
           ]
         },
@@ -1030,13 +1079,25 @@
             {
               "name": "se:phase",
               "value": "PH-operational"
+            },
+            {
+              "name": "se:sharedMedium",
+              "value": "MED-INTERNAL-SPI"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "discreteMessage"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "explicitTransferBehavior"
             }
           ]
         },
         {
           "refId": "F3",
           "name": "Cellular Telemetry Uplink",
-          "description": "Mutually authenticated TLS 1.3 MQTT telemetry uplink across cellular LTE carrier edge.",
+          "description": "Mutually authenticated TLS 1.3 MQTT telemetry uplink mediated by CarrierBoundaryGuard across cellular LTE carrier edge.",
           "type": "data",
           "source": "AS3",
           "destination": "AS4",
@@ -1077,6 +1138,18 @@
             {
               "name": "se:crossesBoundary",
               "value": "TB-carrier-edge"
+            },
+            {
+              "name": "se:boundaryDelegation",
+              "value": "mediatedTransformation"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "discreteMessage"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "explicitTransferBehavior"
             },
             {
               "name": "sysmlsec:attackerChannelModel",
@@ -1128,6 +1201,18 @@
               "value": "TB-device-enclosure"
             },
             {
+              "name": "se:boundaryDelegation",
+              "value": "pureDelegation"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "requestResponse"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "explicitTransferBehavior"
+            },
+            {
               "name": "sysmlsec:attackerChannelModel",
               "value": "physicallyProtected"
             }
@@ -1136,7 +1221,7 @@
         {
           "refId": "F5",
           "name": "HSM Cryptographic & Attestation Service",
-          "description": "Internal encrypted SPI bus between Relay Service and Hardware Root of Trust for signing and mTLS handshakes.",
+          "description": "Internal encrypted SPI bus exchange between Relay Service and Hardware Root of Trust for signing, mTLS handshakes, and boot/integrity attestation feedback.",
           "type": "control",
           "source": "AS1",
           "destination": "AS6",
@@ -1157,6 +1242,114 @@
             {
               "name": "se:crossesBoundary",
               "value": "TB-hsm-tcb"
+            },
+            {
+              "name": "se:sharedMedium",
+              "value": "MED-INTERNAL-SPI"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "requestResponse"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "explicitTransferBehavior"
+            },
+            {
+              "name": "se:controlPathRole",
+              "value": "feedback"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
+            }
+          ]
+        },
+        {
+          "refId": "F6",
+          "name": "Modem Mode & Isolation Control Command",
+          "description": "Control action issued by Telemetry Relay Service to isolate, reset, or resume Cellular Modem Stack across the shared internal SPI bus.",
+          "type": "control",
+          "source": "AS1",
+          "destination": "AS3",
+          "bidirectional": false,
+          "synchronous": true,
+          "encrypted": false,
+          "protocols": [
+            "SPI"
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "application"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-operational"
+            },
+            {
+              "name": "se:sharedMedium",
+              "value": "MED-INTERNAL-SPI"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "discreteMessage"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "identityAssumption"
+            },
+            {
+              "name": "se:controlPathRole",
+              "value": "controlAction"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
+            }
+          ]
+        },
+        {
+          "refId": "F7",
+          "name": "Modem Baseband Link Health Feedback",
+          "description": "Periodic 1 Hz sampled carrier link health and handshake error feedback from Cellular Modem Stack to Telemetry Relay Service.",
+          "type": "signal",
+          "source": "AS3",
+          "destination": "AS1",
+          "bidirectional": false,
+          "synchronous": false,
+          "encrypted": false,
+          "protocols": [
+            "SPI"
+          ],
+          "properties": [
+            {
+              "name": "se:domain",
+              "value": "carrier"
+            },
+            {
+              "name": "se:phase",
+              "value": "PH-operational"
+            },
+            {
+              "name": "se:sharedMedium",
+              "value": "MED-INTERNAL-SPI"
+            },
+            {
+              "name": "se:transferMode",
+              "value": "periodicSampled"
+            },
+            {
+              "name": "se:transferSemantics",
+              "value": "explicitTransferBehavior"
+            },
+            {
+              "name": "se:controlPathRole",
+              "value": "feedback"
+            },
+            {
+              "name": "se:controlLoopId",
+              "value": "CL-001"
             }
           ]
         }
@@ -1564,6 +1757,42 @@
           ],
           "validity": "unverified",
           "validationMethod": "Physical enclosure inspection and tamper-switch verification test"
+        },
+        {
+          "refId": "asm-f1-identity-transfer",
+          "description": "Identity-transfer assumption for F1: In-MCU DMA/flash write preserves CBOR TelemetryRecord representation without semantic transformation within a single 10 ms scheduling tick.",
+          "topic": "technical",
+          "relatedAssets": [
+            "AS1",
+            "AS2"
+          ],
+          "validity": "unverified",
+          "impact": "If flash wear-leveling or DMA contention exceeds 10 ms or truncates frames, F1 requires an explicit buffering/framing transfer behavior.",
+          "validationMethod": "MCU DMA/flash timing and integrity bench test"
+        },
+        {
+          "refId": "asm-f6-identity-transfer",
+          "description": "Identity-transfer assumption for F6: SPI control command framing preserves CarrierControlCommand from AS1 to AS3 within the 50 ms watchdog interval.",
+          "topic": "technical",
+          "relatedAssets": [
+            "AS1",
+            "AS3"
+          ],
+          "validity": "unverified",
+          "impact": "Shared SPI bus contention with HSM traffic (MED-INTERNAL-SPI) could delay modem isolation commands beyond the 50 ms bound.",
+          "validationMethod": "Shared SPI bus contention and worst-case latency analysis (UPPAAL/TTool + bench test)"
+        },
+        {
+          "refId": "asm-cl001-rf-jamming-feedback-gap",
+          "description": "STPA Step 2 feedbackGap (CL-001): No independent out-of-band RF spectrum sensor exists to distinguish external RF jamming from modem baseband hang; controller AS1 updates estimatedCarrierHealthy solely from 1 Hz modem link-health feedback (F7) and HSM handshake outcomes (F5).",
+          "topic": "operational",
+          "relatedAssets": [
+            "AS1",
+            "AS3"
+          ],
+          "validity": "unverified",
+          "impact": "Controller process-model estimate (estimatedCarrierHealthy) can diverge from actualCarrierLinkHealthy if modem baseband firmware stalls or spoofs link-health status; hand off to threat-modeler for STPA-Sec UCA analysis.",
+          "validationMethod": "RF fault-injection and spoofed baseband-status handling test"
         }
       ],
       "useCases": [
@@ -1580,7 +1809,9 @@
             "F1",
             "F2",
             "F3",
-            "F5"
+            "F5",
+            "F6",
+            "F7"
           ],
           "requirements": [
             "req-REQ-001",
@@ -1638,7 +1869,7 @@
         },
         {
           "expression": "$.blueprints[*].flows[*]",
-          "nativeName": "Information Pathways & Carrier Stacks",
+          "nativeName": "Information Pathways, Shared Media & Carrier Stacks",
           "relevance": "required"
         },
         {
@@ -1675,6 +1906,32 @@
         {
           "expression": "$.controls[*]",
           "nativeName": "Engineered Trustworthy & Resilient Controls",
+          "relevance": "recommended"
+        }
+      ]
+    },
+    {
+      "refId": "persp-control-structure",
+      "name": "Control-Structure Viewpoint (STPA Step 2 Structural Hook)",
+      "description": "Curated structural view projecting control roles, controller process-model estimates vs. distinct modeled process states, control-action and feedback paths, and explicit feedback-gap / transfer assumptions for downstream STPA-Sec (threat-modeler) or STPA-Safety (SafEP).",
+      "domains": [
+        "operational-security",
+        "functional-safety"
+      ],
+      "mappings": [
+        {
+          "expression": "$.blueprints[*].assets[*].properties[?(@.name=='se:controlRole' || @.name=='se:processModelEstimate' || @.name=='se:modeledProcessState')]",
+          "nativeName": "Control Roles & Distinct Process-Model / Process-State Variables",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].flows[*].properties[?(@.name=='se:controlPathRole' || @.name=='se:controlLoopId' || @.name=='se:sharedMedium')]",
+          "nativeName": "Control-Action & Feedback Paths over Shared Media",
+          "relevance": "required"
+        },
+        {
+          "expression": "$.blueprints[*].assumptions[*]",
+          "nativeName": "Explicit Feedback Gaps & Identity-Transfer Assumptions",
           "relevance": "recommended"
         }
       ]

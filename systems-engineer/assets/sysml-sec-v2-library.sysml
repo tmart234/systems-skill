@@ -3,15 +3,20 @@
 //
 // Canonical reusable ontology & metadata package for `systems-engineer`.
 // Provides first-class SysML v2 definitions for:
-//   1. MBSE four-domain & decomposition tagging
+//   1. MBSE four-domain, decomposition, boundary delegation & shared-medium
+//      / explicit transfer semantics
 //   2. SysML-Sec (analysis, HW/SW partitioning, mechanisms, multi-pattern
 //      security channels, formal verification targets for ProVerif/TTool)
 //   3. NIST SP 800-160 Vol. 1 Rev. 1 (all 30 Trustworthy Secure Design
-//      principles, 6 asset classes, loss control, GSN-style Assurance Case)
+//      principles, 6 asset classes, loss control, GSN-style Assurance Case
+//      with epistemic provenance/outcome/scope discipline)
 //   4. NIST SP 800-160 Vol. 2 Rev. 1 (4 goals, 8 objectives, all 14
 //      Cyber Resiliency techniques)
-//   5. CycloneDX 2.0 ABOM + BOB derivation annotations
-//   6. Empty analytical scaffolds for `threat-modeler` (SecEP boundary)
+//   5. STPA Step 2 structural Control-Structure Viewpoint (control roles,
+//      control/feedback paths, explicit feedback gaps, controller process
+//      model vs. distinct modeled process state — structural half only)
+//   6. CycloneDX 2.0 ABOM + BOB derivation annotations & (G, T, R) criteria
+//   7. Empty analytical scaffolds for `threat-modeler` (SecEP boundary)
 // =====================================================================
 
 package SysMLSecV2Library {
@@ -51,6 +56,7 @@ package SysMLSecV2Library {
     // NIST SP 800-160 Vol. 1 Rev. 1 — Loss Control Objectives (Table 2)
     enum def LossControlObjectiveKind {
         lossPrevention;
+        lossLimitation;
         lossRecovery;
         lossDelay;
     }
@@ -148,6 +154,65 @@ package SysMLSecV2Library {
         inspection;
         demonstration;
         audit;
+    }
+
+    // Epistemic & Assurance Evidence discipline (never conflate model vs. empirical)
+    enum def EvidenceSourceKind {
+        analytical;
+        simulated;
+        formalProof;
+        observedTest;
+        fieldObserved;
+        auditInspection;
+    }
+
+    enum def AssessmentOutcomeKind {
+        pass;
+        fail;
+        insufficientEvidence;
+        notApplicable;
+    }
+
+    enum def AssessmentScopeKind {
+        traceLevel;
+        requirementLevel;
+        subsystemLevel;
+        systemLevel;
+    }
+
+    // Architectural exchange, shared medium & transfer semantics
+    enum def TransferModeKind {
+        discreteMessage;
+        periodicSampled;
+        eventDriven;
+        continuousStream;
+        requestResponse;
+        sharedState;
+        physicalActuation;
+    }
+
+    enum def ExchangeRoleKind {
+        producer;
+        consumer;
+        bidirectionalPeer;
+    }
+
+    enum def TransferSemanticsKind {
+        identityAssumption;
+        explicitTransferBehavior;
+    }
+
+    // STPA Step 2 Structural Control-Structure roles & paths (structural half only)
+    enum def ControlRoleKind {
+        controller;
+        controlledProcess;
+        sensor;
+        actuator;
+    }
+
+    enum def ControlPathKind {
+        controlAction;
+        feedback;
     }
 
     // ---- NIST SP 800-160 Vol. 1 Rev. 1 — All 30 Principles -----------
@@ -282,6 +347,31 @@ package SysMLSecV2Library {
         attribute surfaces : PhysicalSurfaceKind[1..*];
     }
 
+    // Shared medium/bus topology (distinct from intended logical exchanges)
+    metadata def SharedMedium {
+        attribute mediumId : String;
+        attribute mediumKind : String;                    // CAN | SPI | I2C | EthernetVLAN | SharedMemory | RF
+        attribute connectedEndpoints : String[2..*];      // All endpoints physically/logically sharing medium
+    }
+
+    // Explicit exchange transfer mode, per-exchange roles & behavior-binding semantics
+    metadata def ExchangeTransfer {
+        attribute transferMode : TransferModeKind;
+        attribute producerRole : String;                  // Endpoint/part producing in THIS exchange
+        attribute consumerRole : String;                  // Endpoint/part consuming in THIS exchange
+        attribute transferSemantics : TransferSemanticsKind;
+        attribute transferBehaviorRef : String[0..1];     // Required if explicitTransferBehavior (sampling, crypto, framing)
+        attribute identityAssumptionNote : String[0..1];  // Required if identityAssumption (time basis & preservation)
+    }
+
+    // Subsystem boundary exposure: pure delegation vs. mediated transformation
+    metadata def BoundaryDelegation {
+        attribute delegationKind : String;                // "pureDelegation" | "mediatedTransformation"
+        attribute exposedPort : String;
+        attribute internalTarget : String;
+        attribute transformationMechanism : String[0..1]; // Required when mediatedTransformation
+    }
+
     metadata def SupplyChain {
         attribute artifactName : String;
         attribute supplierName : String;
@@ -326,11 +416,56 @@ package SysMLSecV2Library {
         attribute verificationCaseId : String;            // VC-###
     }
 
+    // Context-dependent acceptance criterion: Mesarovic (G, T, R) split
+    metadata def AcceptanceCriterionSpec {
+        attribute measure : String;                       // G: performance metric evaluated
+        attribute contextReference : String;              // T: threshold for the declared operating context
+        attribute satisfactionPredicate : String;         // R: pass/fail relation comparing G against T
+        attribute applicableMode : String[0..1];          // Operational / degraded / maintenance context
+    }
+
     // CycloneDX 2.0 BOB Behavior Taxonomy Binding
     metadata def BehaviorTaxonomyTag {
         attribute taxonomyUrn : String;                   // Official behavior-taxonomy.schema.json value
         attribute acknowledgment : String;                // "declared" | "observed"
         attribute triggerKind : String;                   // startup | event-driven | continuous | ...
+    }
+
+    // ---- STPA Step 2 Structural Control-Structure Viewpoint ----------
+    // Structural overlay only (roles, paths, feedback gaps, process-model
+    // separation). Steps 3-4 (UCAs & loss scenarios) belong to
+    // `threat-modeler` (STPA-Sec) or SafEP (STPA-Safety).
+
+    metadata def ControlRole {
+        attribute role : ControlRoleKind;
+        attribute controlLoopId : String;
+        attribute responsibility : String;
+        attribute parentController : String[0..1];        // Optional hierarchical parent controller
+    }
+
+    metadata def ControlPath {
+        attribute pathKind : ControlPathKind;
+        attribute controlLoopId : String;
+        attribute sourcePart : String;
+        attribute targetPart : String;
+    }
+
+    part def ProcessModelCorrespondence {
+        attribute correspondenceId : String;              // PMC-###
+        attribute controllerPart : String;
+        attribute estimateVariable : String;              // Controller's estimated/believed state
+        attribute processStateVariable : String;          // Distinct modeled process state (NEVER equate)
+        attribute updateSource : String[0..1];            // Feedback path updating estimate, or "none"
+    }
+
+    part def ControlLoopStructure {
+        attribute loopId : String;                        // CL-###
+        attribute controllerPart : String;
+        attribute controlledProcessPart : String;
+        attribute controlActionPaths : String[1..*];
+        attribute feedbackPaths : String[*];
+        attribute feedbackGap : String[0..1];             // Required if feedbackPaths empty or known open-loop gap
+        attribute stpaAnalysisStatus : String;            // "structuralOnly" — hand off Steps 3-4
     }
 
     // ---- NIST SP 800-160 Assurance Case Primitives (GSN-aligned) -----
@@ -352,8 +487,11 @@ package SysMLSecV2Library {
         attribute evidenceId : String;                    // AC-EV-###
         attribute verificationCaseId : String;            // VC-###
         attribute method : VerificationMethodKind;
+        attribute evidenceSource : EvidenceSourceKind;    // Model/simulated vs. empirical observed
+        attribute outcome : AssessmentOutcomeKind;        // pass | fail | insufficientEvidence | notApplicable
+        attribute scope : AssessmentScopeKind;            // traceLevel vs. requirement/subsystem/systemLevel
         attribute artifactDescription : String;
-        attribute status : String;                        // pending | verified | waived
+        attribute assumptions : String[*];                // Stated assumptions bounding this evidence
     }
 
     // ---- Empty Analytical Scaffolds (OWNED BY threat-modeler) --------

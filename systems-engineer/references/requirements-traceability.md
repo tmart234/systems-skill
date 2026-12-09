@@ -21,6 +21,14 @@ These six inputs produce **Stakeholder Requirements** (containing **Stakeholder 
 - **Verification** (*System → System Requirements*): **"Was the system built correctly?"** — objective proof that realized elements meet `REQ-###`, `SR-###`, and `CR-###` (`verify` links + V&V matrix `VC-###`).
 - **Validation** (*System → Stakeholder Requirements*): **"Was the correct system built?"** — confirmation in realistic operational/adversarial scenarios that the system actually protects the mission and satisfies stakeholder needs.
 
+### Context-Dependent Acceptance Criteria `(G, T, R)`
+Avoid vague prose pass/fail statements. Following Mesarovic's goal-specification decomposition, structure every measurable requirement acceptance criterion (`@AcceptanceCriterionSpec` in SysML v2; `fitCriterion` / `acceptanceCriteria` in CycloneDX 2.0) into three distinct parts:
+- **Performance Measure (`G`):** *What* observable or modeled quantity is evaluated (e.g., elapsed reversal time, continuous encrypted buffer retention duration, rejected unauthenticated handshakes).
+- **Context-Dependent Reference (`T`):** *What threshold* applies in a declared operating mode or scenario (e.g., `>= 72 hours` in `DegradedStoreAndForward` mode; `<= 1.0 s` under `enabled_close_with_obstruction`). Thresholds legitimately vary across nominal, degraded, and maintenance modes.
+- **Satisfaction Predicate (`R`):** *The explicit pass/fail relation* comparing `G` against `T` (e.g., `G >= T`, `G <= T`, `rejectedCount == attemptedCount`).
+
+Separating `G`, `T`, and `R` keeps requirements testable across operational modes and prevents conflating *observing a modeled behavior* with *satisfying the criterion* (`mbse-method-pillar.md`).
+
 ## Requirement & Function ID Conventions
 
 | Prefix | Canonical Owner | Meaning | CycloneDX 2.0 `requirement.type` |
@@ -68,8 +76,8 @@ See `tooling.md` for toolchain mechanics. Contract:
 
 On ingest, each `verification` block becomes:
 1. A SysML v2 `verification def` (`VC-###`) wired to `SR-###` via `verify`;
-2. A **V&V matrix row** keyed by `activity_id` at the stated `level`;
-3. An **Assurance Case** evidence slot (`AssuranceEvidence` in `AssuranceCase`) awaiting objective closure artifact;
-4. A CycloneDX 2.0 `definitions.requirements[].acceptanceCriteria` entry.
+2. A **V&V matrix row** keyed by `activity_id` at the stated `level`, tracking `evidenceSource` (`analytical` | `simulated` | `formalProof` | `observedTest` | `fieldObserved` | `auditInspection`), `outcome` (`pass` | `fail` | `insufficientEvidence` | `notApplicable`), and `scope` (`traceLevel` | `requirementLevel` | `subsystemLevel` | `systemLevel`);
+3. An **Assurance Case** evidence slot (`AssuranceEvidence` in `AssuranceCase`) initialized to `outcome = AssessmentOutcomeKind::insufficientEvidence` until an objective closure artifact arrives;
+4. A CycloneDX 2.0 `definitions.requirements[].acceptanceCriteria` entry (with structured `(G, T, R)` criterion in `fitCriterion` / `description`).
 
-`method` covers the four classic SE verification methods (`test`, `analysis`, `inspection`, `demonstration` — with `analysis` encompassing SysML-Sec ProVerif/UPPAAL formal proofs) plus `audit` for process/compliance checks. If an incoming `SR-###` lacks a structured verification clause, ingest the requirement and flag it as **unparseable — needs structured clause** rather than guessing.
+`method` covers the four classic SE verification methods (`test`, `analysis`, `inspection`, `demonstration` — with `analysis` encompassing SysML-Sec ProVerif/UPPAAL formal proofs) plus `audit` for process/compliance checks. If an incoming `SR-###` lacks a structured verification clause, ingest the requirement and flag it as **unparseable — needs structured clause** rather than guessing. Never mark a requirement verified solely on Tier 1–2 syntax/schema validation (`mbse-method-pillar.md`), and never conflate a formal/simulated proof with physical test observation — pair them as distinct evidence items when both are required.

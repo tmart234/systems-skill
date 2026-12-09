@@ -37,8 +37,8 @@ package 'MySystem' {
 
 - **`part def` / `part`** — system, segments, assemblies, LRUs, components, execution nodes, and external actors. Nested `part` usages express the decomposition tree (`decomposition.md`).
 - **`item def` / `item`** — things that flow (data, telemetry, commands, keys, energy, material). Map to CycloneDX 2.0 `dataObjects` / `dataProfiles` and flow payloads.
-- **`port def` / `port`** — interaction points (`in`/`out`/`inout` directed features); use conjugated ports (`~PortDef`) on the receiving end.
-- **`interface def` / `connection` / `flow`** — IBD wiring. Model carrier protocol stacks (`domains-and-pathways.md`) and SysML-Sec multi-pattern security channels (`sysml-sec-and-security-viewpoint.md`) as typed `interface def` / `connection def` constructs.
+- **`port def` / `port`** — interaction points (`in`/`out`/`inout` directed features); use conjugated ports (`~PortDef`) on the receiving end. Expose **boundary ports** on subsystem `part def`s and wire internal sub-parts via `bind` / delegation `connection` (`pureDelegation`) or an explicit mediator part (`mediatedTransformation`) — never connect external architectures straight into internal child parts (`decomposition.md`).
+- **`interface def` / `connection` / `flow`** — IBD wiring. Model carrier protocol stacks (`domains-and-pathways.md`), shared media (`@SharedMedium`), explicit exchange transfer modes/semantics (`@ExchangeTransfer`), and SysML-Sec multi-pattern security channels (`sysml-sec-and-security-viewpoint.md`) as typed `interface def` / `connection def` / `flow` constructs.
 - **`attribute`** — value properties (domain tags, FIPS-199 categorization, physical surfaces, CPE/PURL, SIL/ASIL, timing/latency margins).
 - **`allocate`** — maps logical parts to physical HW/SW nodes (`Structure.Logical` → `Structure.Physical`) and functions (`action`) to parts (`Behavior` → `Structure`), supporting SysML-Sec HW/SW partitioning.
 
@@ -52,12 +52,12 @@ The classic **BDD** maps to `part def`/`item def` declarations and specializatio
 
 ### Requirements & Verification
 
-- **`requirement def` / `requirement`** — captures `doc`, `subject`, `assume constraint`, and `require constraint`.
+- **`requirement def` / `requirement`** — captures `doc`, `subject`, `assume constraint`, `require constraint`, and structured `(G, T, R)` `@AcceptanceCriterionSpec` (`requirements-traceability.md`).
 - **Traceability relationships** — `satisfy`, `derive` (via `#derivation` / `Derivation`), `refine`, `verify` (`verification def` / `verification`), and `concern` (`frame`). See `requirements-traceability.md`.
 
 ### Viewpoints & Views (ISO 42010 + MBSE Method Pillar)
 
-- **`concern def` / `viewpoint def` / `view def` / `view`** — formal ISO 42010 viewpoints (`mbse-method-pillar.md`) declaring `stakeholder`, `frame <concern>`, and `filter` predicates over metadata tags. Directly parallels CycloneDX 2.0 `perspectives[]`.
+- **`concern def` / `viewpoint def` / `view def` / `view`** — formal ISO 42010 viewpoints (`mbse-method-pillar.md`) declaring `stakeholder`, `frame <concern>`, and `filter` predicates over metadata tags (including the STPA Step 2 Control-Structure Viewpoint). Directly parallels CycloneDX 2.0 `perspectives[]`.
 
 ## Arcadia / Capella alignment
 
@@ -71,3 +71,16 @@ Many real engineering models originate in Capella (Arcadia method). Align Arcadi
 | **PA** — Physical Architecture | Real HW/SW nodes, LRUs, networks, deployment allocation | `Structure.Physical` part tree, nodes, `allocate` LA → PA, deployment zones | `physical`, `deployment`, `network` |
 
 Capella *components* → `part`; *functions* → `action`; *functional/component exchanges* → `flow`/`connection`; *physical nodes / configuration items* → trust/deployment `zones[]` at extraction time. Keep the **LA → PA** seam explicit: the security viewpoint tags the **PA** (concrete deployment, HW/SW attack surface, supply chain) while analyzing **LA** information pathways and functional dependencies.
+
+## Closed-World Structural Integrity Checklist (Tier 2 Verification)
+
+Before emitting a SysML v2 model or deriving CycloneDX 2.0 ABOM/BOB, run this Tier 2 closed-world structural check (`mbse-method-pillar.md` — counterpart to CycloneDX 2.0 Step 9):
+
+1. **Boundary encapsulation & delegation:** Every cross-subsystem connection connects exclusively to exposed subsystem boundary ports (no reaching directly into internal child parts). Every `@BoundaryDelegation` distinguishes `pureDelegation` (contract-preserving) from `mediatedTransformation` (wired through an explicit mediator/guard).
+2. **Shared media vs. explicit exchanges:** Shared buses/media (`@SharedMedium`) enumerate all attached endpoints; every directed exchange joins ≥ 2 distinct endpoints and declares `@ExchangeTransfer` (`transferMode`, per-exchange `producerRole`/`consumerRole`, and **either** `identityAssumption` with time basis **or** `explicitTransferBehavior`).
+3. **Trust-boundary mediation & domain separation:** Every flow crossing `@TrustZone`s has an explicit `@TrustBoundary` + wired `@SecurityMechanism` (or documented open assumption); no part silently spans multiple four-domain tags without a documented trade-off assumption.
+4. **Control-structure well-formedness (when Control-Structure Viewpoint is present):** Every `ControlLoopStructure` names a `controllerPart`, a `controlledProcessPart`, ≥ 1 control-action path originating at the controller, and **either** ≥ 1 feedback path reaching the controller **or** a non-empty `feedbackGap`. Every `ProcessModelCorrespondence` pairs two **distinct** state variables (`estimateVariable != processStateVariable`).
+5. **Traceability & allocation closure:** Every `REQ-###`, `CR-###`, and ingested `SR-###` has `satisfy` and `verify` (`VC-###`) links (or explicit gap note); every `allocate` source and target resolves to a declared part/action; every `AssuranceEvidence` declares `evidenceSource`, `outcome`, and `scope` (defaulting to `insufficientEvidence` until Tier 3 artifacts arrive).
+6. **Hard-stop boundary check:** Analytical threat/attack/vulnerability/weakness scaffolds remain uninstantiated unless ingesting explicit `threat-modeler` return-loop outputs.
+
+*(Passing Tier 1 syntax + Tier 2 structural checks confirms model integrity only — it never establishes behavioral or requirement satisfaction, which requires Tier 3 evaluation.)*

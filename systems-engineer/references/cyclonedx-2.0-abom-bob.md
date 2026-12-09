@@ -56,7 +56,7 @@ When a user provides system architecture, design specs, prose, diagrams, or a Sy
 Map NIST SP 800-160 Vol. 1 Problem Context & Requirements Engineering directly into CycloneDX 2.0:
 - `definitions.businessObjectives[]` — mission/business objectives (`refId`, `name`, `description`, `criticality`: `minimal|low|moderate|high|critical`, `owner`).
 - `definitions.useCases[]` — operational & maintenance use cases (`refId`, `name`, `actors`, `preconditions`, `postconditions`, `mainFlow`, `alternativeFlows`, `exceptions`, `successCriteria`, `requirements`, `businessObjectives`).
-- `definitions.requirements[]` — `REQ-###`, `CR-###`, and ingested `SR-###` (`refId`, `id`, `name`, `description`, `type`: **array** of `requirementType` strings e.g. `["security"]` / `["availability", "reliability"]`, `priority`, `status` ∈ `draft|proposed|approved|implemented|verified|...`, `acceptanceCriteria`, `dependencies`, `parent`, `rationale`, `fitCriterion`).
+- `definitions.requirements[]` — `REQ-###`, `CR-###`, and ingested `SR-###` (`refId`, `id`, `name`, `description`, `type`: **array** of `requirementType` strings e.g. `["security"]` / `["availability", "reliability"]`, `priority`, `status` ∈ `draft|proposed|approved|implemented|verified|...`, `acceptanceCriteria`, `dependencies`, `parent`, `rationale`, `fitCriterion` — structure measurable `fitCriterion` using Mesarovic's `(G, T, R)` split: performance measure `G`, context-dependent reference `T`, and satisfaction predicate `R`).
 - `definitions.dataObjects[]` — structured payloads/messages (`refId`, `name`, `profile`, `informationTypes`, `format`: object `{ "mediaType", "url", "comment" }`, `attributes[]`).
 - `profiles.dataProfiles[]` — data sensitivity & lifecycle governance (`refId`, `name`, `classification` ∈ `public|internal|confidential|restricted|classified`, `informationTypes` ∈ `telemetry|operational|credentials|authentication|logs|pii|phi|pci|safety|device|communication|...`, `purposes`, `jurisdictions`, `regulations`, `retention`, `ttl`: **integer seconds**, `handling`, `disposal`).
 
@@ -74,13 +74,13 @@ Emit one primary `blueprint` (or separate blueprints if distinct abstraction lev
   1. `componentRef` (links to a component in `inventories[]` / `definitions.components[]` — omit `type`)
   2. `partyRef` (links to a party in `definitions.parties[]` — omit `type`)
   3. Inline (`type` ∈ `actor|agent|api|broker|cache|component|container|data|data-store|device|endpoint|function|gateway|infrastructure|interface|model|module|network|process|queue|resource|service|stream|subsystem|system|tool` + `name` — omit `componentRef`/`partyRef`)
-  - Attach `zone`, `responsibilities[]`, `interfaces[]` (`name`, `type` ∈ `rest|graphql|grpc|soap|messaging|file|database|cli|gui|api|event|stream`, `protocol`, `dataFormat`, `authentication`, `operations`), `authentication[]`, `authorization[]`, `useCases[]`, `classification` (`criticality`, `safetyIntegrityLevels`, `riskAttributes` ∈ `confidentiality|integrity|availability|authenticity|non-repudiation|accountability|privacy|...`), and `properties[]` (for `se:domain`, `se:level`, `se:fips199:*`, `se:physical`, `se:elementUri`, `nist800160:principle`, `nist800160:resiliencyTechnique`).
+  - Attach `zone`, `responsibilities[]`, `interfaces[]` (`name`, `type` ∈ `rest|graphql|grpc|soap|messaging|file|database|cli|gui|api|event|stream`, `protocol`, `dataFormat`, `authentication`, `operations`), `authentication[]`, `authorization[]`, `useCases[]`, `classification` (`criticality`, `safetyIntegrityLevels`, `riskAttributes` ∈ `confidentiality|integrity|availability|authenticity|non-repudiation|accountability|privacy|...`), and `properties[]` (for `se:domain`, `se:level`, `se:fips199:*`, `se:physical`, `se:elementUri`, `se:controlRole` [`controller|controlledProcess|sensor|actuator`], `se:processModelEstimate` [distinct from modeled process state], `nist800160:principle`, `nist800160:resiliencyTechnique`).
 - **`dataStores[]` & `dataSets[]`** — explicit persistent stores (`type` ∈ `relational|document|key-value|in-memory|file|object|message-queue|time-series|event-log|cache|...`, `zone`, `dataSets[]`, `authorization[]`) and datasets (`dataProfiles[]`, `dataObjects[]`, `placements[]` with `dataStore`, `encrypted`, `retention`).
-- **`flows[]`** — directed runtime exchanges (`refId`, `name`, `source`, `destination`, `type` ∈ `data|control|energy|event|financial|message|physical|process|signal`, `bidirectional`, `synchronous`, `encrypted`, `protocols[]`, `dataProfiles[]`, `dataObjects[]`, `authentication[]`, `authorization[]`, `timing`, `volume`, `sequence`, `properties[]` e.g. `se:phase`, `se:domain`, `se:crossesBoundary`, `se:carrierStack`).
+- **`flows[]`** — directed runtime exchanges (`refId`, `name`, `source`, `destination`, `type` ∈ `data|control|energy|event|financial|message|physical|process|signal`, `bidirectional`, `synchronous`, `encrypted`, `protocols[]`, `dataProfiles[]`, `dataObjects[]`, `authentication[]`, `authorization[]`, `timing`, `volume`, `sequence`, `properties[]` e.g. `se:phase`, `se:domain`, `se:crossesBoundary`, `se:carrierStack`, `se:sharedMedium`, `se:transferMode`, `se:transferSemantics` [`identityAssumption|explicitTransferBehavior`], `se:controlPathRole` [`controlAction|feedback`], `se:controlLoopId`).
 - **`relationships[]`** — static structural/MBSE relationships complementing runtime flows: `{ "ref": "<source>", "composes": [...], "contains": [...], "realizes": [...], "dependsOn": [...], "serves": [...], "aggregates": [...], "associates": [...], "generalizes": [...] }`.
   - *MBSE tip:* Map SysML v2 L1→L2→L3 nesting to `composes`, LA→PA allocation to `realizes`, physical hosting to `contains`, and functional dependencies to `dependsOn`.
 - **`actors[]`** — human, external system, or agent actors (`refId`, `party`, `zone`, `permissions[]`, `inScope`).
-- **`assumptions[]`** — explicit engineering, trust, and environmental assumptions (`refId`, `description`, `topic`, `relatedAssets[]`, `validity` ∈ `verified|unverified|unknown|invalid`, `impact`, `validationMethod`).
+- **`assumptions[]`** — explicit engineering, trust, transfer, feedback-gap, and environmental assumptions (`refId`, `description`, `topic` ∈ `availability|business|compliance|operational|performance|security|technical`, `relatedAssets[]`, `validity` ∈ `verified|unverified|unknown|invalid`, `impact`, `validationMethod`). Record every `identityAssumption` transfer choice (with time basis) and every control-loop `feedbackGap` here so open-world gaps stay auditable.
 - **`useCases[]` & `requirements[]`** — cross-references linking blueprint `assets[]` and `flows[]` to `definitions.useCases` and `definitions.requirements`.
 
 ### Step 5 — Derive the BOB (`blueprints[].behaviors`)
@@ -124,16 +124,17 @@ Record ONLY controls that are **already engineered into the architecture/design*
 
 ### Step 7 — Project ISO 42010 Viewpoints as CycloneDX 2.0 `perspectives[]`
 Every MBSE viewpoint (`mbse-method-pillar.md`) can be exported as a CycloneDX 2.0 `perspective` (`refId`, `name`, `description`, `domains[]` from the 82 predefined domains, `mappings[]` with JSONPath `expression`, `nativeName`, `nativeDescription`, `relevance`: `required|recommended|optional|informative`, `rationale`). Recommended default perspectives for systems engineering:
-1. **Systems & Architecture Viewpoint** (`domains`: `["embedded-systems", "interoperability", "reliability"]` or custom `"systems-engineering"`).
+1. **Systems & Architecture Viewpoint** (`domains`: `["embedded-systems", "interoperability", "reliability"]` or custom `{ "name": "systems-engineering" }`).
 2. **Threat-Modeling Intake Viewpoint** (`domains`: `["threat-modeling", "cyber-security"]`) — highlights `$.blueprints[*].zones`, `$.blueprints[*].boundaries`, `$.blueprints[*].assets`, `$.blueprints[*].flows`, `$.blueprints[*].behaviors`, `$.inventories[*].components[*].identifiers`.
 3. **Cyber Resiliency Viewpoint (NIST 800-160 Vol. 2)** (`domains`: `["resilience", "operational-security"]`) — highlights degraded-mode `behaviorGraph`s, redundant assets, segmented recovery zones, and `CR-###` requirements.
+4. **Control-Structure Viewpoint (STPA Step 2 Structural Hook)** (`domains`: `["operational-security", "functional-safety"]`) — projects control-role assets (`se:controlRole`, `se:processModelEstimate`), control-action vs. feedback flows (`se:controlPathRole`, `se:controlLoopId`), and open-loop `feedbackGap` / transfer `assumptions[]` for downstream STPA-Sec (`threat-modeler`) or STPA-Safety (`SafEP`).
 
 ### Step 8 — Handle Incomplete Inputs Honestly
 When deriving an ABOM/BOB from incomplete prose or early-concept design docs:
 - Populate every known element cleanly; never fabricate CPEs, exact firmware versions, crypto suites, or authentication methods.
-- Record open architectural unknowns explicitly in `blueprints[].assumptions[]` with `"validity": "unverified"` (or `"unknown"`) and flag missing items in a concise "Derivation Gaps" note to the user.
+- Record open architectural unknowns, identity-transfer assumptions, and control-loop feedback gaps explicitly in `blueprints[].assumptions[]` with `"validity": "unverified"` (or `"unknown"`) and flag missing items in a concise "Derivation Gaps" note to the user.
 
-### Step 9 — Validate Before Emitting
+### Step 9 — Validate Before Emitting (Tier 1 Schema + Tier 2 Structural Integrity)
 Verify before returning JSON:
 1. Valid JSON; `specFormat == "CycloneDX"`, `specVersion == "2.0"`.
 2. Every `refId` is globally unique in the document and does not start with `urn:cdx:`.
@@ -147,6 +148,8 @@ Verify before returning JSON:
    - `party` has strictly one of `organization`, `person`, `system`, or `persona`.
 5. No `threats`, `risks`, or `vulnerabilities` arrays populated unless explicitly ingesting `threat-modeler` outputs.
 
+*(Remember the Three-Tier Verification Stack in `mbse-method-pillar.md`: passing Step 9 validates Tier 1 schema and Tier 2 structural integrity — it does **not** verify behavioral correctness or requirement satisfaction, which requires Tier 3 evaluation.)*
+
 ---
 
 ## SysML v2 ↔ CycloneDX 2.0 Deterministic Mapping Table
@@ -159,13 +162,14 @@ Verify before returning JSON:
 | State-holding `part` / buffer / DB | `blueprints[].dataStores[]` + `blueprints[].assets[]` (`type: "data-store"`) |
 | `item def` / payload with sensitivity | `definitions.dataObjects[]` + `profiles.dataProfiles[]` + `blueprints[].dataSets[]` |
 | `@TrustZone` / PA deployment node / domain group | `blueprints[].zones[]` |
-| `@TrustBoundary` / edge crossing | `blueprints[].boundaries[]` + `crossingRequirements` + `sessionManagement` |
-| `flow` / `connection` / `@SecurityChannel` / `@CarrierStack` | `blueprints[].flows[]` (`protocols`, `encrypted`, `authentication`, `authorization`, `dataObjects`) |
+| `@TrustBoundary` / `@BoundaryDelegation` (`mediatedTransformation`) | `blueprints[].boundaries[]` + `crossingRequirements` + `sessionManagement` |
+| `flow` / `connection` / `@SecurityChannel` / `@CarrierStack` / `@SharedMedium` / `@ExchangeTransfer` | `blueprints[].flows[]` (`protocols`, `encrypted`, `authentication`, `authorization`, `dataObjects`, `properties["se:sharedMedium" | "se:transferMode" | "se:transferSemantics"]`) + `assumptions[]` (for `identityAssumption`) |
+| `@ControlRole` / `@ControlPath` / `ControlLoopStructure` / `ProcessModelCorrespondence` | `assets[].properties["se:controlRole" | "se:processModelEstimate"]` + `flows[].properties["se:controlPathRole" | "se:controlLoopId"]` + `assumptions[]` (for `feedbackGap`) + Control-Structure `perspectives[]` |
 | Nested `part` composition / `allocate` (LA→PA) / dependency | `blueprints[].relationships[]` (`composes`, `realizes`, `contains`, `dependsOn`) |
 | `action def` / `FN-###` | `blueprints[].behaviors.instances[]` + `graphs[]` (`kind: "activity"`) |
 | `state def` (operational + degraded + recovery + fail-secure) | `blueprints[].behaviors.graphs[]` (`kind: "state-machine"`) |
 | `@SecurityMechanism` (NIST 800-160 Vol. 1/2) | `controls[]` (`implementedBy`, `appliesTo`, `satisfies`) |
-| `requirement` (`REQ-###`, `CR-###`, ingested `SR-###`) | `definitions.requirements[]` + `blueprints[].requirements[]` |
+| `requirement` (`REQ-###`, `CR-###`, ingested `SR-###`) + `@AcceptanceCriterionSpec` `(G, T, R)` | `definitions.requirements[]` (`fitCriterion`, `acceptanceCriteria`) + `blueprints[].requirements[]` |
 | Operational `use case` / mission objective | `definitions.businessObjectives[]` + `definitions.useCases[]` + `blueprints[].useCases[]` |
 | `viewpoint def` (ISO 42010) | `perspectives[]` |
 

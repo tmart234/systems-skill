@@ -15,12 +15,14 @@ Tag every architectural element (`part`, `flow`, `interface`, `asset`) with the 
 
 **Architectural rule:** An element spanning two domains (e.g., an application parser sharing privileges with a maintenance updater or cryptographic key store) violates **Domain Separation** and **Minimal Trusted Elements**. Split it cleanly across domains and trust zones, or explicitly document the trade-off in `assumptions[]`.
 
-## Carrier Interfaces & Multi-Pattern Security Channels
+## Carrier Interfaces, Shared Media & Multi-Pattern Security Channels
 
-Where components communicate, model the **protocol stack per channel**, never a bare unlabeled line:
-- Model each channel as a layered SysML v2 `interface def` / `@CarrierStack` (physical → link → network → transport → application), typing every layer's protocol.
-- Attach **SysML-Sec `@SecurityChannel`** properties (`sysml-sec-and-security-viewpoint.md`) capturing engineered read/write confidentiality, authenticity, freshness, and channel exposure assumptions (`publicDolevYao`, `physicallyProtected`, etc.).
-- Tag **physical characteristics** on physical carriers and enclosures (`electrical`, `em`, `acoustic`, `optical`) via `@PhysicalSurface` — these feed physical-attack enumeration in `threat-modeler` and **Minimize Detectability** reviews here.
+Where components communicate, model **both physical topology and intended logical exchanges** cleanly — never a bare unlabeled line:
+- **Separate shared-medium topology from intended exchanges (`@SharedMedium` vs. `@ExchangeTransfer`):** On a shared bus or medium (CAN, SPI, I2C, Ethernet VLAN, shared memory, RF spectrum), model which endpoints physically share the medium (`@SharedMedium`, mapped to `se:sharedMedium` in ABOM) separately from the **intended directed exchanges** (`flow` / `@ExchangeTransfer`). Sharing a bus does **not** imply every endpoint is intended to exchange with every other endpoint, yet every co-resident endpoint inherits snooping, spoofing, and contention exposure (critical for NIST 800-160 **Least Sharing** and `threat-modeler` bus-level analysis).
+- **Separate what is transferred from how it is transferred, and assign roles per exchange:** Type the payload (`item def` / `dataObject`) independently from the **transfer mode** (`discreteMessage`, `periodicSampled`, `eventDriven`, `continuousStream`, `requestResponse`, `sharedState`, `physicalActuation`) and **carrier stack** (`interface def` / `@CarrierStack`: physical → link → network → transport → application). Assign `producer` / `consumer` roles **per exchange**, not permanently to an endpoint — the same bidirectional bus port can consume sensor feedback on one exchange and produce actuator commands on another.
+- **Declare transfer semantics explicitly (`@ExchangeTransfer`):** When an exchange feeds component behavior, state explicitly whether the model assumes ideal representation/time preservation (`identityAssumption`, recorded in `assumptions[]` with time basis) or models an explicit transfer behavior (`explicitTransferBehavior`: sampling, buffering, framing, encryption, latency) (`decomposition.md`).
+- **Attach SysML-Sec `@SecurityChannel` properties** (`sysml-sec-and-security-viewpoint.md`) capturing engineered read/write confidentiality, authenticity, freshness, and channel exposure assumptions (`publicDolevYao`, `physicallyProtected`, etc.).
+- **Tag physical characteristics** on physical carriers and enclosures (`electrical`, `em`, `acoustic`, `optical`) via `@PhysicalSurface` — these feed physical-attack enumeration in `threat-modeler` and **Minimize Detectability** reviews here.
 - **Separate logical channels by domain:** A maintenance channel and an application channel traversing the same physical carrier are modeled as **two distinct logical flows** with independent `crossingRequirements` and `authentication`/`authorization`.
 
 ## Information-Pathways Viewpoint

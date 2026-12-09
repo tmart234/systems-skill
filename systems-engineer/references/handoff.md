@@ -21,16 +21,17 @@ SPECTRA standardizes the **inputs** to cyber analysis (architecture, assets, flo
 | **node (process)** | `assets[]` (`kind: "process"`) | `blueprints[].assets[]` (`componentRef` or `type: "process"|"service"|"subsystem"|"device"`) |
 | **datastore** | `assets[]` (`kind: "datastore"`) | `blueprints[].dataStores[]` + `assets[]` (`type: "data-store"`) + `dataSets[]` |
 | **external entity** | `assets[]` (`kind: "external_entity"`) | `definitions.parties[]` + `blueprints[].actors[]` (and/or `assets[]` with `partyRef`) |
-| **channel (protocol stack)** | `flows[].channel` (`carrier`, `layers[]`) | `blueprints[].flows[]` (`protocols[]`, `encrypted`, `authentication`, `authorization`, `properties["se:carrierStack"]`) |
+| **channel & shared medium** | `flows[].channel` (`carrier`, `layers[]`) | `blueprints[].flows[]` (`protocols[]`, `encrypted`, `authentication`, `authorization`, `properties["se:carrierStack" | "se:sharedMedium" | "se:transferMode" | "se:transferSemantics"]`) + `assumptions[]` |
 | **exchange / flow** | `flows[]` (`source`, `target`, `item`, `direction`) | `blueprints[].flows[]` (`type`, `source`, `destination`, `bidirectional`, `dataObjects`, `dataProfiles`) |
 | **zone / trust boundary** | `trust_boundaries[]` + `flows[].crosses_boundary` | `blueprints[].zones[]` + `blueprints[].boundaries[]` (`zones[]`, `crossingRequirements`, `sessionManagement`) |
 | **owner-stated impact** | `assets[].categorization` (FIPS-199 five-axis) | `assets[].classification` (`criticality`, `riskAttributes`, `safetyIntegrityLevels`) + `properties["se:fips199:*"]` |
 | **domain & physical tags** | `assets[].domain`, `assets[].physical[]` | `assets[].properties` (`se:domain`, `se:physical`) + `zones[]` domain separation |
 | **supply chain** | `assets[].supply_chain` (`artifact`, `supplier`, `cpe`, `version`, `provenance`) | `inventories[].components[]` (`identifiers[]`, `parties[]`, `version`, `origins[]`, `pedigree`) |
 | **behaviors & modes** *(2.0 gain)* | `phases[]` (flat phase IDs only) | `blueprints[].behaviors` (**BOB**: `instances[]` + `graphs[]` [`activity` & `state-machine` for nominal/degraded/recovery]) |
-| **mission & requirements** *(2.0 gain)* | *(not in Q1)* | `definitions.businessObjectives[]`, `definitions.useCases[]`, `definitions.requirements[]` (`REQ`/`CR`/`SR`) |
+| **control structure (STPA Step 2)** *(2.0 gain)* | *(not in Q1)* | `assets[].properties["se:controlRole" | "se:processModelEstimate"]`, `flows[].properties["se:controlPathRole" | "se:controlLoopId"]`, `assumptions[]` (`feedbackGap`), Control-Structure `perspectives[]` |
+| **mission & requirements** *(2.0 gain)* | *(not in Q1)* | `definitions.businessObjectives[]`, `definitions.useCases[]`, `definitions.requirements[]` (`REQ`/`CR`/`SR` with `(G, T, R)` `fitCriterion`) |
 | **engineered safeguards** *(2.0 gain)* | *(not in Q1)* | `controls[]` (`status: "planned"|"implemented"|"verified"`, `implementedBy`, `appliesTo`, `satisfies`) |
-| **viewpoints** *(2.0 gain)* | *(not in Q1)* | `perspectives[]` (ISO 42010 curated JSONPath views) |
+| **viewpoints** *(2.0 gain)* | *(not in Q1)* | `perspectives[]` (ISO 42010 curated JSONPath views, incl. Control-Structure) |
 
 **Rule for `threat-modeler`:** Consume `inventories`, `blueprints` (ABOM), and `behaviors` (BOB) (or Q1 `assets`/`flows`/`trust_boundaries`) as authoritative architecture input — do **not** re-derive or redraw the system architecture on the analysis side.
 
@@ -44,7 +45,7 @@ The integration is a **closed loop, not a one-way pipe** (mirroring NIST SP 800-
 
 1. **Requirements ingestion:** Each `SR-###` becomes a SysML v2 `requirement` usage in `Requirements` (`requirements-traceability.md`) and a `definitions.requirements[]` entry in CycloneDX 2.0, preserving the `SR-###` ID verbatim.
 2. **Architectural realization:** Engineer design updates, NIST 800-160 Vol. 1/2 mechanisms (`@SecurityMechanism`), or channel updates (`@SecurityChannel`) to satisfy each `SR-###`; wire **`satisfy`** and **`derive`** (to any spawned `REQ-###` or `CR-###`). Update CycloneDX 2.0 `controls[]` once accepted into the engineering baseline.
-3. **Verification & Assurance Case closure:** Lift each parseable `verification` clause (`method`, `activity_id`, `activity`, `evidence`, `level`) into a SysML v2 `verification def` (`VC-###`), a **V&V matrix row**, and an **Assurance Case** `AssuranceEvidence` slot (`requirements-traceability.md`).
+3. **Verification & Assurance Case closure:** Lift each parseable `verification` clause (`method`, `activity_id`, `activity`, `evidence`, `level`) into a SysML v2 `verification def` (`VC-###`), a **V&V matrix row**, and an **Assurance Case** `AssuranceEvidence` slot initialized to `insufficientEvidence` with declared `evidenceSource` and `scope` (`requirements-traceability.md`).
 4. **Traceability back-references (without duplicating analysis):** Record `T#` / `V#` IDs as trace attributes (`threatRefs` on SysML v2 `@SecurityAsset` / `requirements`, `threat_refs` on Q1, or BOM-Links in CycloneDX 2.0) so the system model records *why* each requirement and mechanism exists while leaving full threat analysis in `threat-modeler`.
 
 This closes the multi-V (`lifecycle.md`): **Canonical Model → CycloneDX 2.0 ABOM/BOB (or Q1) → Threat Model (`threats`/`risks`) → `SR-###` + `VC-###` → Realized Design + V&V + Assurance Case**.
@@ -66,7 +67,7 @@ Real systems operate across **N operational modes/phases** (e.g., `PH-boot`, `PH
 
 Lock ID ownership from day one so both skills stay synchronized across independent folders:
 
-> **`threat-modeler`'s ID scheme is canonical for everything it owns (`AS#`, `ASM#`, `T#`, `V#`, `PR#`, `SR-###`). `systems-engineer` adopts those verbatim and originates only SE-native IDs (`REQ-###`, `CR-###`, `FN-###`, `VC-###`, `AC-###`, element URIs, and CycloneDX `refId`s).**
+> **`threat-modeler`'s ID scheme is canonical for everything it owns (`AS#`, `ASM#`, `T#`, `V#`, `PR#`, `SR-###`). `systems-engineer` adopts those verbatim and originates only SE-native IDs (`REQ-###`, `CR-###`, `FN-###`, `CL-###`, `PMC-###`, `VC-###`, `AC-###`, element URIs, and CycloneDX `refId`s).**
 
 | ID Pattern | Canonical Owner | Meaning | Used by `systems-engineer` |
 |---|---|---|---|
@@ -79,6 +80,8 @@ Lock ID ownership from day one so both skills stay synchronized across independe
 | **REQ-###** | **`systems-engineer`** | SE-native requirement (stakeholder/system) | Author |
 | **CR-###** | **`systems-engineer`** | Cyber resiliency requirement (NIST 800-160 Vol. 2) | Author |
 | **FN-###** | **`systems-engineer`** | System function (`action def`) | Author |
+| **CL-###** | **`systems-engineer`** | Control loop structure (STPA Step 2 structural hook) | Author |
+| **PMC-###** | **`systems-engineer`** | Process-model correspondence (estimate vs. modeled process state) | Author |
 | **VC-###** | **`systems-engineer`** | Verification case / V&V matrix activity | Author (or lift from `SR-###` verification clause) |
 | **AC-###** | **`systems-engineer`** | Assurance Case claim / argument / evidence node | Author |
 | **element URI** | **`systems-engineer`** | Stable model-element URI (SysML v2 API / Polarion) | Author (`urn:model:...`) |

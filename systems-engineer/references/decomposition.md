@@ -33,9 +33,21 @@ When modeling cyber-physical, embedded, edge, or distributed systems:
 - Use SysML v2 `allocate` (and CycloneDX 2.0 `relationships[].realizes` / `contains`) to bind functions to hardware/software nodes.
 - Isolate security-critical functions (key management, signature verification, policy enforcement) onto dedicated or hardware-enforced nodes (**Minimal Trusted Elements**, **Least Sharing**, **Hierarchical Protection**), and verify timing/compute headroom against safety/mission deadlines (**Loss Margins**).
 
-## Compositional Trustworthiness & Cross-Level Traceability
+## Subsystem Boundary Exposure: Pure Delegation vs. Mediated Transformation
 
-NIST SP 800-160 Vol. 1 warns that **trustworthy components do not automatically compose into a trustworthy system** (*Compositional Trustworthiness*): emergent vulnerabilities appear at interfaces, shared buses, shared identity planes, and mode transitions.
+Respect subsystem encapsulation across decomposition levels (NIST SP 800-160 Vol. 1 **Clear Abstractions** and **Mediated Access**):
+
+- **Expose boundary ports — never wire straight into internals:** Cross-subsystem connections in an enclosing architecture (`L1` or `L2`) MUST connect exclusively to **exposed boundary ports** on the subsystem `part def`, never reaching directly into an internal child part (e.g., connect to `gateway.carrierExternalPort`, not `gateway.modemStack.carrierEdge`).
+- **Pure delegation (`delegationKind = "pureDelegation"`):** Uses SysML v2 `bind` / delegating `connection` purely to expose an internal endpoint at the subsystem boundary **while preserving the interface contract semantics**.
+- **Mediated transformation (`delegationKind = "mediatedTransformation"`):** Whenever crossing the subsystem boundary involves **buffering, encoding/decoding, sampling, filtering, protocol translation, authentication, or TLS termination**, it is **not** pure delegation — wire an explicit boundary mediator or `@SecurityMechanism` part/behavior directly on the path (tagged via `@BoundaryDelegation` in `assets/sysml-sec-v2-library.sysml`).
+
+## Compositional Trustworthiness, Transfer Semantics & Cross-Level Traceability
+
+NIST SP 800-160 Vol. 1 warns that **trustworthy components do not automatically compose into a trustworthy system** (*Compositional Trustworthiness*): emergent vulnerabilities appear at interfaces, shared buses, shared identity planes, mode transitions, and hidden transfer assumptions.
+
+- **Explicit architecture-to-behavior transfer semantics:** When binding an architectural exchange to component behaviors (e.g., sensor output → controller input, or sender frame → receiver parser), **never silently assume instantaneous, lossless, format-identical transfer**. Declare **strictly one** choice via `@ExchangeTransfer`:
+  1. **`identityAssumption`** — an explicit, auditable assumption that bound values/representations are preserved over a declared time basis (mirrored in CycloneDX 2.0 `blueprints[].assumptions[]`); OR
+  2. **`explicitTransferBehavior`** — a named transfer behavior modeling sampling, buffering, serialization/parsing, cryptographic framing, latency, or loss/reordering (essential for ProVerif/UPPAAL verification and NIST 800-160 **Loss Margins**).
 
 Maintain explicit cross-level relationships as the tree is built (never retroactively):
 - **Composition** (nested `part` usages / ABOM `relationships[].composes`) — structural containment (L1 → L2 → L3).

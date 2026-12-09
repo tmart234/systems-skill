@@ -8,12 +8,16 @@
 //
 // Demonstrates:
 //   - Logical & Physical architecture with SysML-Sec HW/SW allocation
+//   - Subsystem boundary-port exposure (pure delegation vs. mediated transformation)
+//   - Shared-medium topology (@SharedMedium) vs. intended exchanges (@ExchangeTransfer)
 //   - Four-domain tagging & Domain Separation (application/security/maintenance/carrier)
 //   - Multi-pattern Security Channels + ProVerif formal verification target
+//   - STPA Step 2 structural Control-Structure Viewpoint (roles, paths, feedback gap,
+//     distinct controller process-model estimate vs. modeled process state)
 //   - NIST SP 800-160 Vol. 1 principles & Vol. 2 degraded/recovery state machine
-//   - Stakeholder/System Requirements (REQ/CR/ingested SR) + Verification (VC)
-//   - GSN-style Assurance Case & ISO 42010 Viewpoints
-//   - Hard stop: zero threat/attack/risk instances authored here
+//   - Stakeholder/System Requirements (REQ/CR/ingested SR) with (G, T, R) criteria + V&V
+//   - GSN-style Assurance Case with provenance/outcome/scope discipline & ISO 42010 Viewpoints
+//   - Hard stop: zero threat/attack/risk/UCA instances authored here
 // =====================================================================
 
 package 'TelemetryGatewaySystem' {
@@ -48,6 +52,16 @@ package 'TelemetryGatewaySystem' {
             attribute signature : String;
         }
 
+        item def CarrierControlCommand {
+            attribute actionName : String;    // "isolateModem" | "resumeUplink" | "resetBaseband"
+            attribute sequenceNo : Integer;
+        }
+
+        item def CarrierLinkHealth {
+            attribute linkUp : Boolean;
+            attribute handshakeErrorCount : Integer;
+        }
+
         // ---- Ports --------------------------------------------------
         port def TelemetryOutPort { out item batch : TelemetryBatch; }
         port def TelemetryInPort  { in  item batch : TelemetryBatch; }
@@ -58,6 +72,10 @@ package 'TelemetryGatewaySystem' {
         port def CryptoServicePort {
             in  item payload : TelemetryBatch;
             out item signedBatch : TelemetryBatch;
+        }
+        port def CarrierControlPort {
+            out item cmd : CarrierControlCommand;
+            in  item health : CarrierLinkHealth;
         }
 
         // ---- Layered Carrier & SysML-Sec Multi-Pattern Channels -----
@@ -143,6 +161,11 @@ package 'TelemetryGatewaySystem' {
                         nonRepudiation = ImpactLevel::moderate
                     );
                 }
+                @ControlRole {
+                    role = ControlRoleKind::controller;
+                    controlLoopId = "CL-001";
+                    responsibility = "Decide operational vs. degraded store-and-forward mode and command modem isolation from link health and HSM attestation feedback.";
+                }
                 @SupplyChain {
                     artifactName = "relay-firmware";
                     supplierName = "Acme Embedded";
@@ -151,8 +174,11 @@ package 'TelemetryGatewaySystem' {
                     artifactVersion = "3.2.1";
                     provenance = "signed, internal build";
                 }
+                // Controller process-model estimate (distinct from actual modem state)
+                attribute estimatedCarrierHealthy : Boolean;
                 port toBuffer : BufferWritePort;
                 port toHsm    : CryptoServicePort;
+                port modemCtl : CarrierControlPort;
                 port diagIn   : ~DiagPort;
             }
 
@@ -192,6 +218,11 @@ package 'TelemetryGatewaySystem' {
                         nonRepudiation = ImpactLevel::low
                     );
                 }
+                @ControlRole {
+                    role = ControlRoleKind::controlledProcess;
+                    controlLoopId = "CL-001";
+                    responsibility = "Execute cellular transport, enforce modem isolation commands, and report link health status.";
+                }
                 @PhysicalSurface {
                     surfaces = (PhysicalSurfaceKind::electrical, PhysicalSurfaceKind::em);
                 }
@@ -202,7 +233,10 @@ package 'TelemetryGatewaySystem' {
                     artifactVersion = "unknown";
                     provenance = "COTS module";
                 }
+                // Modeled controlled-process state (distinct from controller estimate)
+                attribute actualCarrierLinkHealthy : Boolean;
                 port batchIn     : TelemetryInPort;
+                port ctlIn       : ~CarrierControlPort;
                 port carrierEdge : CarrierLinkPort;
             }
 
@@ -221,6 +255,11 @@ package 'TelemetryGatewaySystem' {
                         authenticity = ImpactLevel::high,
                         nonRepudiation = ImpactLevel::high
                     );
+                }
+                @ControlRole {
+                    role = ControlRoleKind::sensor;
+                    controlLoopId = "CL-001";
+                    responsibility = "Supply verified boot/firmware attestation and cryptographic handshake health feedback to the controller.";
                 }
                 @SupplyChain {
                     artifactName = "secure-element-hsm";
@@ -266,41 +305,136 @@ package 'TelemetryGatewaySystem' {
                     trustTier = 2;
                     isolation = IsolationKind::physical;
                 }
+                // Shared physical SPI bus topology (distinct from intended exchanges)
+                @SharedMedium {
+                    mediumId = "MED-INTERNAL-SPI";
+                    mediumKind = "SPI";
+                    connectedEndpoints = ("mainMcu.spi", "discreteHsm.spi", "radioModule.spi");
+                }
+
+                // Exposed subsystem boundary ports (never wire externally into child parts)
+                port carrierExternalPort : CarrierLinkPort;
+                port maintExternalPort   : ~DiagPort;
 
                 // Physical hardware nodes
                 part mainMcu     : MainMcuNode;
                 part discreteHsm : DiscreteHsmNode;
                 part radioModule : RadioModuleNode;
 
-                // Logical subsystems allocated onto physical nodes
+                // Logical subsystems & boundary guard allocated onto physical nodes
                 part relayService : Logical::TelemetryRelayService;
                 part localBuffer  : Logical::LocalTelemetryBuffer;
                 part modemStack   : Logical::CellularModemStack;
                 part hsmRot       : Logical::HardwareRootOfTrust;
+                part carrierGuard : SecurityDesign::CarrierBoundaryGuard;
 
                 // SysML-Sec HW/SW Allocations (Minimal Trusted Elements + Domain Separation)
                 allocate relayService to mainMcu;
                 allocate localBuffer  to mainMcu;
                 allocate hsmRot       to discreteHsm;
                 allocate modemStack   to radioModule;
+                allocate carrierGuard to mainMcu;
 
-                // Internal item flows
-                flow F1 from relayService.toBuffer.rec to localBuffer.writeIn.rec;
-                flow F2 from localBuffer.batchOut.batch to modemStack.batchIn.batch;
+                // Mediated transformation at carrier boundary (TLS 1.3 mTLS + MQTT validation)
+                connection carrierBoundaryMediation
+                    connect modemStack.carrierEdge to carrierGuard.internalSide;
+                bind carrierExternalPort = carrierGuard.externalSide {
+                    @BoundaryDelegation {
+                        delegationKind = "mediatedTransformation";
+                        exposedPort = "TelemetryGateway::carrierExternalPort";
+                        internalTarget = "modemStack::carrierEdge";
+                        transformationMechanism = "CarrierBoundaryGuard (TLS 1.3 mTLS termination + MQTT payload validation)";
+                    }
+                }
+
+                // Pure delegation at physical maintenance boundary (contract preserved to relayService.diagIn)
+                bind maintExternalPort = relayService.diagIn {
+                    @BoundaryDelegation {
+                        delegationKind = "pureDelegation";
+                        exposedPort = "TelemetryGateway::maintExternalPort";
+                        internalTarget = "relayService::diagIn";
+                    }
+                }
+
+                // Internal exchanges with explicit transfer modes & transfer semantics
+                flow F1 from relayService.toBuffer.rec to localBuffer.writeIn.rec {
+                    @ExchangeTransfer {
+                        transferMode = TransferModeKind::eventDriven;
+                        producerRole = "relayService.toBuffer";
+                        consumerRole = "localBuffer.writeIn";
+                        transferSemantics = TransferSemanticsKind::identityAssumption;
+                        identityAssumptionNote = "In-MCU DMA/flash write preserves CBOR TelemetryRecord representation within a single 10 ms tick.";
+                    }
+                }
+                flow F2 from localBuffer.batchOut.batch to modemStack.batchIn.batch {
+                    @ExchangeTransfer {
+                        transferMode = TransferModeKind::discreteMessage;
+                        producerRole = "localBuffer.batchOut";
+                        consumerRole = "modemStack.batchIn";
+                        transferSemantics = TransferSemanticsKind::explicitTransferBehavior;
+                        transferBehaviorRef = "Behavior::FN-001_RelayTelemetry::authenticateAndTransmit";
+                    }
+                }
+                flow F5_hsmAttestation from relayService.toHsm.payload to hsmRot.cryptoSvc.payload {
+                    @ExchangeTransfer {
+                        transferMode = TransferModeKind::requestResponse;
+                        producerRole = "relayService.toHsm";
+                        consumerRole = "hsmRot.cryptoSvc";
+                        transferSemantics = TransferSemanticsKind::explicitTransferBehavior;
+                        transferBehaviorRef = "SecurityDesign::SecureBootAndAttestation";
+                    }
+                    @ControlPath {
+                        pathKind = ControlPathKind::feedback;
+                        controlLoopId = "CL-001";
+                        sourcePart = "HardwareRootOfTrust";
+                        targetPart = "TelemetryRelayService";
+                    }
+                }
+                flow F6_modemControl from relayService.modemCtl.cmd to modemStack.ctlIn.cmd {
+                    @ExchangeTransfer {
+                        transferMode = TransferModeKind::discreteMessage;
+                        producerRole = "relayService.modemCtl";
+                        consumerRole = "modemStack.ctlIn";
+                        transferSemantics = TransferSemanticsKind::identityAssumption;
+                        identityAssumptionNote = "SPI control command framing preserves CarrierControlCommand within 50 ms watchdog interval.";
+                    }
+                    @ControlPath {
+                        pathKind = ControlPathKind::controlAction;
+                        controlLoopId = "CL-001";
+                        sourcePart = "TelemetryRelayService";
+                        targetPart = "CellularModemStack";
+                    }
+                }
+                flow F7_modemHealth from modemStack.ctlIn.health to relayService.modemCtl.health {
+                    @ExchangeTransfer {
+                        transferMode = TransferModeKind::periodicSampled;
+                        producerRole = "modemStack.ctlIn";
+                        consumerRole = "relayService.modemCtl";
+                        transferSemantics = TransferSemanticsKind::explicitTransferBehavior;
+                        transferBehaviorRef = "Periodic 1 Hz baseband link-health polling and debounce";
+                    }
+                    @ControlPath {
+                        pathKind = ControlPathKind::feedback;
+                        controlLoopId = "CL-001";
+                        sourcePart = "CellularModemStack";
+                        targetPart = "TelemetryRelayService";
+                    }
+                }
             }
         }
 
         // ---- Top-Level System Context (L1) --------------------------
+        // Connects strictly to exposed boundary ports on TelemetryGateway.
         part def TelemetryDeploymentContext {
             part gateway     : Physical::TelemetryGateway;
             part opsCloud    : OperationsCloud;
             part maintLaptop : FieldMaintenanceLaptop;
 
             interface F3_uplink : CellularTelemetryChannel
-                connect gateway.modemStack.carrierEdge to opsCloud.ingestPort;
+                connect gateway.carrierExternalPort to opsCloud.ingestPort;
 
             interface F4_diag : LocalMaintenanceChannel
-                connect maintLaptop.diagPort to gateway.relayService.diagIn;
+                connect maintLaptop.diagPort to gateway.maintExternalPort;
         }
     }
 
@@ -332,6 +466,8 @@ package 'TelemetryGatewaySystem' {
                     CyberResiliencyTechnique::substantiatedIntegrity
                 );
             }
+            port internalSide : ~Structure::CarrierLinkPort;
+            port externalSide : Structure::CarrierLinkPort;
         }
 
         part def SecureBootAndAttestation {
@@ -445,15 +581,53 @@ package 'TelemetryGatewaySystem' {
     }
 
     // =================================================================
-    // 4. REQUIREMENTS & VERIFICATION (REQ-###, CR-###, ingested SR-###)
+    // 4. CONTROL STRUCTURE (STPA Step 2 Structural Half — Leveson & Thomas)
+    //    Structural overlay only. Steps 3-4 (UCAs / loss scenarios)
+    //    belong to `threat-modeler` (STPA-Sec) or SafEP (STPA-Safety).
+    // =================================================================
+    package ControlStructure {
+        part 'CL-001' : ControlLoopStructure {
+            attribute :>> loopId = "CL-001";
+            attribute :>> controllerPart = "Structure::Logical::TelemetryRelayService";
+            attribute :>> controlledProcessPart = "Structure::Logical::CellularModemStack";
+            attribute :>> controlActionPaths = ("F6_modemControl");
+            attribute :>> feedbackPaths = ("F7_modemHealth", "F5_hsmAttestation");
+            attribute :>> feedbackGap = "No independent out-of-band RF spectrum sensor exists to distinguish external RF jamming from modem baseband hang; controller infers disruption solely from baseband health polling and handshake timeouts.";
+            attribute :>> stpaAnalysisStatus = "structuralOnly — hand off to threat-modeler for STPA-Sec Steps 3-4 (UCAs & loss scenarios) or SafEP for STPA-Safety";
+        }
+
+        // Pairs controller's estimated state with DISTINCT modeled process state (never equate)
+        part 'PMC-001' : ProcessModelCorrespondence {
+            attribute :>> correspondenceId = "PMC-001";
+            attribute :>> controllerPart = "Structure::Logical::TelemetryRelayService";
+            attribute :>> estimateVariable = "TelemetryRelayService::estimatedCarrierHealthy";
+            attribute :>> processStateVariable = "CellularModemStack::actualCarrierLinkHealthy";
+            attribute :>> updateSource = "F7_modemHealth";
+        }
+    }
+
+    // =================================================================
+    // 5. REQUIREMENTS & VERIFICATION (REQ-###, CR-###, ingested SR-###)
     // =================================================================
     package Requirements {
         requirement def 'REQ-001' {
+            @AcceptanceCriterionSpec {
+                measure = "Verified HMAC/mTLS batch integrity match rate";
+                contextReference = "100% of relayed telemetry batches in NominalOperational mode";
+                satisfactionPredicate = "G == T and corruptedBatchesAccepted == 0";
+                applicableMode = "NominalOperational";
+            }
             doc /* The Telemetry Gateway shall relay sensor telemetry to Operations Cloud
                    with end-to-end batch integrity across nominal operations. */
         }
 
         requirement def 'CR-001' {
+            @AcceptanceCriterionSpec {
+                measure = "Continuous lossless local encrypted buffer retention duration with modem isolated";
+                contextReference = "72 hours at nominal sensor rate in DegradedStoreAndForward mode";
+                satisfactionPredicate = "G >= T and droppedRecords == 0";
+                applicableMode = "DegradedStoreAndForward";
+            }
             doc /* NIST SP 800-160 Vol. 2 (Withstand/Continue): Upon carrier disruption or
                    detected carrier anomaly, the gateway shall isolate the cellular modem
                    and continue local telemetry buffering in DegradedStoreAndForward mode
@@ -462,9 +636,24 @@ package 'TelemetryGatewaySystem' {
 
         // Example return-loop ingested requirement from `threat-modeler`
         requirement def 'SR-014' {
+            @AcceptanceCriterionSpec {
+                measure = "Unauthenticated or pre-TLS-1.3 sessions accepted at TB-carrier-edge";
+                contextReference = "0 accepted sessions across nominal and attack-probe traces";
+                satisfactionPredicate = "G == T";
+                applicableMode = "NominalOperational";
+            }
             doc /* Ingested from threat-modeler (threat_refs: T-007): The carrier edge
                    shall enforce TLS 1.3 mutual authentication with HSM-backed device
                    certificates and reject protocol downgrade attempts. */
+        }
+
+        verification def 'VC-001' {
+            doc /* Method: test | Level: L2
+                   Verify end-to-end HMAC/mTLS batch integrity across nominal relay traces
+                   and confirm rejection of tampered batches. */
+            objective {
+                verify requirement req001 : 'REQ-001';
+            }
         }
 
         verification def 'VC-014' {
@@ -485,12 +674,15 @@ package 'TelemetryGatewaySystem' {
             }
         }
 
-        satisfy requirement 'SR-014' by SecurityDesign::CarrierBoundaryGuard;
-        satisfy requirement 'CR-001' by SecurityDesign::LocalBufferFailoverMechanism;
+        satisfy requirement 'REQ-001' by SecurityDesign::SecureBootAndAttestation;
+        satisfy requirement 'SR-014'  by SecurityDesign::CarrierBoundaryGuard;
+        satisfy requirement 'CR-001'  by SecurityDesign::LocalBufferFailoverMechanism;
     }
 
     // =================================================================
-    // 5. ASSURANCE CASE (NIST SP 800-160 Vol. 1 Appendix F)
+    // 6. ASSURANCE CASE (NIST SP 800-160 Vol. 1 Appendix F)
+    //    Separates formal/model proof from empirical test evidence and
+    //    initializes unexecuted items to `insufficientEvidence`.
     // =================================================================
     package AssuranceCase {
         part 'AC-001' : AssuranceClaim {
@@ -501,28 +693,61 @@ package 'TelemetryGatewaySystem' {
 
         part 'AC-ARG-001' : AssuranceArgument {
             attribute :>> argumentId = "AC-ARG-001";
-            attribute :>> strategy = "Argue by NIST SP 800-160 Vol. 1 Mediated Access + Minimal Trusted Elements + Vol. 2 Substantiated Integrity.";
+            attribute :>> strategy = "Argue by NIST SP 800-160 Vol. 1 Mediated Access + Minimal Trusted Elements + Vol. 2 Substantiated Integrity, combining formal protocol verification with empirical hardware-in-the-loop testing.";
             ref :>> supportedClaim = 'AC-001';
         }
 
-        part 'AC-EV-014' : AssuranceEvidence {
-            attribute :>> evidenceId = "AC-EV-014";
+        // Model-level formal proof evidence (valid under stated Dolev-Yao / HSM assumptions)
+        part 'AC-EV-014-PROOF' : AssuranceEvidence {
+            attribute :>> evidenceId = "AC-EV-014-PROOF";
+            attribute :>> verificationCaseId = "VC-014";
+            attribute :>> method = VerificationMethodKind::analysis;
+            attribute :>> evidenceSource = EvidenceSourceKind::formalProof;
+            attribute :>> outcome = AssessmentOutcomeKind::insufficientEvidence;
+            attribute :>> scope = AssessmentScopeKind::requirementLevel;
+            attribute :>> artifactDescription = "ProVerif formal verification log for TLS 1.3 mTLS secrecy, strong authenticity, and freshness queries";
+            attribute :>> assumptions = ("Dolev-Yao public carrier channel model", "Ideal non-exportable HSM private-key primitive");
+        }
+
+        // Empirical test evidence (distinct from formal proof; trace-level until full test suite closes)
+        part 'AC-EV-014-TEST' : AssuranceEvidence {
+            attribute :>> evidenceId = "AC-EV-014-TEST";
             attribute :>> verificationCaseId = "VC-014";
             attribute :>> method = VerificationMethodKind::test;
-            attribute :>> artifactDescription = "TLS 1.3 downgrade test report + ProVerif model verification log";
-            attribute :>> status = "pending";
+            attribute :>> evidenceSource = EvidenceSourceKind::observedTest;
+            attribute :>> outcome = AssessmentOutcomeKind::insufficientEvidence;
+            attribute :>> scope = AssessmentScopeKind::traceLevel;
+            attribute :>> artifactDescription = "Hardware-in-the-loop TLS 1.3 downgrade and unauthenticated-peer rejection test report + packet capture";
+            attribute :>> assumptions = ("Lab LTE bench harness representative of fielded carrier MTU and timing");
+        }
+
+        part 'AC-EV-CR-001' : AssuranceEvidence {
+            attribute :>> evidenceId = "AC-EV-CR-001";
+            attribute :>> verificationCaseId = "VC-CR-001";
+            attribute :>> method = VerificationMethodKind::test;
+            attribute :>> evidenceSource = EvidenceSourceKind::observedTest;
+            attribute :>> outcome = AssessmentOutcomeKind::insufficientEvidence;
+            attribute :>> scope = AssessmentScopeKind::subsystemLevel;
+            attribute :>> artifactDescription = "72-hour carrier fault-injection soak test confirming modem isolation and zero dropped telemetry records";
+            attribute :>> assumptions = ("Nominal field sensor ingestion rate during soak window");
         }
     }
 
     // =================================================================
-    // 6. VIEWPOINTS (ISO/IEC/IEEE 42010 — mirrors CycloneDX 2.0 perspectives)
+    // 7. VIEWPOINTS (ISO/IEC/IEEE 42010 — mirrors CycloneDX 2.0 perspectives)
     // =================================================================
     package Viewpoints {
         concern def InformationPathwaysConcern {
-            doc /* What data moves where, over which carrier stack, across which trust boundaries. */
+            doc /* What data moves where, over which shared medium and carrier stack, with what transfer semantics, across which trust boundaries. */
         }
         viewpoint def InformationPathwaysViewpoint {
             frame InformationPathwaysConcern;
+        }
+        concern def ControlStructureConcern {
+            doc /* Which components hold control authority, which exchanges carry control actions vs. feedback, where feedback gaps exist, and how controller state estimates correspond to distinct modeled process states (STPA Step 2 structural half). */
+        }
+        viewpoint def ControlStructureViewpoint {
+            frame ControlStructureConcern;
         }
         concern def CyberResiliencyConcern {
             doc /* How essential telemetry functions withstand disruption and reconstitute cleanly. */

@@ -41,6 +41,13 @@ SysML v2 models tagged with `@SecurityChannel`, `@ExecutionNode`, and `@FormalVe
   - `satisfy`/`derive`/`refine`/`verify` ↔ Polarion trace links keyed by element URI.
   - `VC-###` verification clauses ↔ Polarion test/verification work items.
 
+## 5. Three-Tier Verification & Validation Tooling
+
+Match the tool to the exact claim being checked (`mbse-method-pillar.md`):
+- **Tier 1 (Syntax / Schema):** SysML v2 parser / KerML type checker and CycloneDX 2.0 JSON Schema (`Draft 2020-12`) validators. Confirms format compliance only.
+- **Tier 2 (Closed-World Structural Integrity):** Automated authored-model checkers — SysML v2 API queries, Python/CI checks enforcing the `sysml-v2.md` Tier 2 checklist and `cyclonedx-2.0-abom-bob.md` Step 9 checks, or (when organizations project models into W3C RDF/OWL graphs) **W3C SHACL** shapes with SPARQL constraints over the authored graph. Confirms structural completeness (boundary-port exposure, control-loop feedback-or-gap, refId/traceability closure) without proving runtime behavior.
+- **Tier 3 (Behavioral, Formal & Empirical Evaluation):** ProVerif, Tamarin, UPPAAL/TTool, simulation harnesses, and physical hardware-in-the-loop / operational tests (`VC-###`). Only Tier 3 produces scoped verification evidence (`pass` | `fail` | `insufficientEvidence` | `notApplicable`) for the Assurance Case.
+
 ## Practical Rule
 
-When system input arrives in **any** format — prose specs, whiteboard architecture, Capella `.aird`, Cameo XMI, or Polarion exports — **first** normalize into the canonical Ontology + SysML v2 structure, **then** derive CycloneDX 2.0 ABOM/BOB, DFDs, formal verification exports, and V&V matrices from that single source of truth.
+When system input arrives in **any** format — prose specs, whiteboard architecture, Capella `.aird`, Cameo XMI, or Polarion exports — **first** normalize into the canonical Ontology + SysML v2 structure, **then** run Tier 1–2 structural validation before deriving CycloneDX 2.0 ABOM/BOB, DFDs, formal verification exports, and V&V matrices from that single source of truth. Never treat Tier 1–2 validation success as proof of requirement satisfaction.

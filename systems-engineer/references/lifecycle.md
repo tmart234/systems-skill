@@ -46,16 +46,17 @@ NIST SP 800-160 Vol. 1 builds security into all **30 ISO/IEC/IEEE 15288:2015 pro
 ISO/IEC/IEEE 42010 frames an architecture description as a set of **views** governed by **viewpoints**, each addressing explicit **stakeholder concerns** and grounded in the **Ontology** (`mbse-method-pillar.md`).
 
 Define viewpoints in the SysML v2 `Viewpoints` package and mirror them in CycloneDX 2.0 `perspectives[]`:
-- **Structural & Decomposition Viewpoint** — L1/L2/L3 architecture, HW/SW allocation, replaceable units.
-- **Information-Pathways Viewpoint** — projects `Structure` + `domains-and-pathways.md` down to DFD / ABOM `flows` & `boundaries`.
+- **Structural & Decomposition Viewpoint** — L1/L2/L3 architecture, boundary-port delegation, HW/SW allocation, replaceable units.
+- **Information-Pathways Viewpoint** — projects `Structure` + `domains-and-pathways.md` down to DFD / ABOM `flows`, shared media, transfer semantics, & `boundaries`.
+- **Control-Structure Viewpoint (STPA Step 2 Structural Hook)** — overlays control hierarchy (`Controller`, `ControlledProcess`, `Sensor`, `Actuator`), control-action vs. feedback paths, explicit `feedbackGap`s, and controller process-model vs. distinct modeled process-state correspondence over the same canonical architecture (`sysml-sec-and-security-viewpoint.md`), feeding both `SecEP` (STPA-Sec) and `SafEP` (STPA-Safety).
 - **Security & SysML-Sec Viewpoint** — frames *"what must be protected, how trustworthy mechanisms/channels enforce policy, and where threat analysis attaches"* (`sysml-sec-and-security-viewpoint.md`).
 - **Cyber Resiliency Viewpoint** — frames NIST 800-160 Vol. 2 degraded modes, segmentation, redundancy, and reconstitution (`nist-800-160-vol2.md`).
-- **Assurance Case Viewpoint** — frames Claims, Arguments, and Evidence for authorization/certification (`nist-800-160-vol1.md`).
+- **Assurance Case Viewpoint** — frames Claims, Arguments, and provenance/scope-qualified Evidence for authorization/certification (`nist-800-160-vol1.md`).
 
-Viewpoints organize concerns and project model facts; they do **not** run adversarial threat enumeration.
+Viewpoints organize concerns and project model facts; they do **not** run adversarial threat enumeration or safety hazard analysis.
 
 ## Safety: non-goal with a hook
 
 Safety constantly intersects systems engineering and SysML-Sec (FHA, PSSA, FMEA, STPA-safety, ISO 26262, ARP-4761A, IEC 61508). **Defer safety analysis depth:**
-- **In scope:** tag safety integrity levels (`SIL`/`ASIL` in SysML v2 & CycloneDX 2.0 `assetClassification.safetyIntegrityLevels`), model security-vs-safety partitioning trade-offs (e.g., cryptographic compute overhead vs. real-time deadlines in SysML-Sec), and mark SafEP hook points (FHA/PSSA/FMEA attachment).
-- **Out of scope:** performing FHA/PSSA/FMEA, deriving safety requirements, or running STPA (STPA-Sec stays in `threat-modeler`). Surface the hook and stop.
+- **In scope:** tag safety integrity levels (`SIL`/`ASIL` in SysML v2 & CycloneDX 2.0 `assetClassification.safetyIntegrityLevels`), model security-vs-safety partitioning trade-offs (e.g., cryptographic compute overhead vs. real-time deadlines in SysML-Sec), model the **STPA Step 2 structural control structure** (roles, control/feedback paths, feedback gaps, process-model separation), and mark SafEP hook points (FHA/PSSA/FMEA/STPA-safety attachment).
+- **Out of scope:** performing FHA/PSSA/FMEA, deriving safety requirements, or running STPA Steps 3–4 (identifying Unsafe Control Actions / safety loss scenarios — and STPA-Sec Steps 3–4 stay in `threat-modeler`). Surface the hook and stop.

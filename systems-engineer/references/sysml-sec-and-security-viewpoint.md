@@ -61,26 +61,43 @@ RAAML (Risk Analysis and Assessment Modeling Language, OMG) splits across versio
 
 ---
 
-## 3. What `systems-engineer` Populates vs. Leaves for `threat-modeler`
+## 3. Control-Structure Viewpoint (STPA Step 2 Structural Half)
+
+Following Leveson & Thomas (*STPA Handbook*, Ch. 2 Step 2) and NIST SP 800-160 Vol. 1 (**Trustworthy System Control** / **Anomaly Detection**), `systems-engineer` models the **hierarchical control structure as a viewpoint over the SAME canonical architecture** — never a separate, forked diagram:
+
+- **Control Roles (`@ControlRole`):** Tag existing `part` usages as `controller`, `controlledProcess`, `sensor`, or `actuator`, recording `responsibility` and optional `parentController` (hierarchical control authority).
+- **Control Action & Feedback Paths (`@ControlPath`):** Tag existing directed exchanges/flows as `controlAction` (command/authority downward) or `feedback` (state/status upward) without duplicating topology.
+- **Controller Process Model ≠ Modeled Process State (`ProcessModelCorrespondence`):** Explicitly pair a controller's *estimated/believed state variable* (`estimateVariable`) with a **distinct** *modeled process state variable* (`processStateVariable`) — **never equate them**. Issuing a command is not the same as effecting the state, and divergence between the controller's estimate and actual state (via stale, dropped, or spoofed feedback) is a core systems-engineering and security concern.
+- **Explicit Feedback Gaps (`ControlLoopStructure.feedbackGap`):** Under open-world discipline (`mbse-method-pillar.md`), omitting a feedback flow does not prove feedback is absent. Every `ControlLoopStructure` MUST declare either ≥ 1 `feedbackPaths` reaching the controller **or** an explicit `feedbackGap` (and document known open-loop gaps such as unmonitored external RF jamming or physical tampering).
+
+**Boundary split (identical to RAAML & DFD/STRIDE):**
+- **`systems-engineer` owns Step 2 (Structural Control Structure):** control roles, control/feedback paths, explicit `feedbackGap`s, and `ProcessModelCorrespondence` pairings.
+- **`threat-modeler` owns STPA-Sec Steps 3–4:** enumerating Insecure Control Actions (UCAs) and adversary-induced loss scenarios / process-model corruption attacks.
+- **`SafEP` owns STPA-Safety Steps 3–4:** safety hazards, Unsafe Control Actions, and safety loss scenarios.
+
+---
+
+## 4. What `systems-engineer` Populates vs. Leaves for `threat-modeler`
 
 | Model element / SysML-Sec construct | `systems-engineer` (SEP / SSE) | `threat-modeler` (SecEP) |
 |---|---|---|
-| `Structure` (Logical + Physical + HW/SW `allocate`), `Behavior` (nominal + degraded/recovery modes) | **Populates completely** | Reads via ABOM/BOB (or Q1) |
+| `Structure` (Logical + Physical + HW/SW `allocate`, boundary delegation, `@SharedMedium`, `@ExchangeTransfer`), `Behavior` (nominal + degraded/recovery modes) | **Populates completely** | Reads via ABOM/BOB (or Q1) |
 | `@SecurityAsset` (`AS#`, asset class, domain, owner-stated FIPS-199 five-axis, `SIL`/`ASIL`), `@StatedLoss` | **Populates completely** | Consumes; derives analyst risk |
 | `@TrustZone`, `@TrustBoundary` (`crossingRequirements`), `@CarrierStack`, `@PhysicalSurface`, `@SupplyChain` | **Populates completely** | Consumes for attack enumeration |
 | `@SecurityMechanism`, `@SecurityChannel` (multi-pattern read/write crypto/auth properties), NIST 800-160 Vol. 1/2 principle & resiliency tags | **Populates architectural design** | Evaluates residual weaknesses & recommends additional controls |
-| `@FormalVerificationTarget` queries & `AssuranceCase` (`Claim`, `Argument`, `Evidence` hooks) | **Populates structure & SE/proof evidence** | Supplies threat/risk assessment evidence |
+| Control-Structure Viewpoint (STPA Step 2: `@ControlRole`, `@ControlPath`, `ControlLoopStructure` + `feedbackGap`, `ProcessModelCorrespondence`) | **Populates structural half** | Consumes for STPA-Sec Steps 3–4 (UCAs, loss scenarios) |
+| `@FormalVerificationTarget` queries & `AssuranceCase` (`Claim`, `Argument`, scoped `Evidence` with provenance/outcome) | **Populates structure & SE/proof evidence** | Supplies threat/risk assessment evidence |
 | `Threat`, `ThreatActor`, `Vulnerability`, `Weakness`, `Attack` / `AttackTree` / `AttackPath` | **Empty scaffolding only** (ingests `T#`/`V#` back-refs on return loop) | **Populates analytical instances** |
-| Likelihood, CVSS/AV/PR/AC, inherent/residual/target risk scores, STRIDE/LINDDUN/PASTA/MAESTRO/STPA-Sec | **Never authors** | **Owns completely** |
+| Likelihood, CVSS/AV/PR/AC, inherent/residual/target risk scores, STRIDE/LINDDUN/PASTA/MAESTRO/STPA-Sec UCAs | **Never authors** | **Owns completely** |
 
-## 4. The Hard Stop (Pre-Threat-Model Boundary)
+## 5. The Hard Stop (Pre-Threat-Model Boundary)
 
 > You have finished the security-ready SysML v2 / SysML-Sec model when:
-> 1. Structural, behavioral (including degraded/recovery), and HW/SW allocation packages are complete;
-> 2. Assets, losses, owner-stated categorizations, trust zones/boundaries, carrier stacks, physical surfaces, and supply-chain facts are tagged;
-> 3. Engineered NIST 800-160 mechanisms, multi-pattern security channels, formal-verification targets, and Assurance Case scaffolds are modeled; AND
+> 1. Structural (with boundary-port delegation, `@SharedMedium`, and explicit `@ExchangeTransfer` semantics), behavioral (including degraded/recovery), and HW/SW allocation packages are complete;
+> 2. Assets, losses, owner-stated categorizations, trust zones/boundaries, carrier stacks, physical surfaces, supply-chain facts, and (where applicable) the STPA Step 2 Control-Structure Viewpoint are tagged;
+> 3. Engineered NIST 800-160 mechanisms, multi-pattern security channels, formal-verification targets, `(G, T, R)` acceptance criteria, and scoped Assurance Case scaffolds are modeled and pass the Tier 2 structural checklist (`sysml-v2.md`); AND
 > 4. Analytical threat/attack/vulnerability/weakness scaffolds remain **uninstantiated** (unless ingesting existing `threat-modeler` outputs).
 >
-> **Stop there.** The moment a request asks to enumerate threats ("what can go wrong?"), construct attack paths, look up CVEs from CPEs, or score risk, emit the **CycloneDX 2.0 ABOM + BOB** (`cyclonedx-2.0-abom-bob.md`) and/or legacy Q1 (`handoff.md`) and hand off to **`threat-modeler`**: *"The SysML v2 / SysML-Sec model and CycloneDX 2.0 ABOM/BOB are ready; hand this artifact to `threat-modeler` for threat enumeration, attack analysis, and risk scoring."*
+> **Stop there.** The moment a request asks to enumerate threats ("what can go wrong?"), identify STPA-Sec UCAs/loss scenarios, construct attack paths, look up CVEs from CPEs, or score risk, emit the **CycloneDX 2.0 ABOM + BOB** (`cyclonedx-2.0-abom-bob.md`) and/or legacy Q1 (`handoff.md`) and hand off to **`threat-modeler`**: *"The SysML v2 / SysML-Sec model and CycloneDX 2.0 ABOM/BOB are ready; hand this artifact to `threat-modeler` for threat enumeration, attack analysis, and risk scoring."*
 
 See `assets/sysml-sec-v2-library.sysml` for the reusable library and `assets/worked-telemetry-gateway.sysml` for a complete worked model.
